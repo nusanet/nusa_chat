@@ -15,6 +15,7 @@ void main() {
     expect(options.theme.appBarColor, fallback.appBarColor);
     expect(options.strings.title, const NusaChatStrings().title);
     expect(options.showClose, isTrue);
+    expect(options.enterSends, isFalse);
   });
 
   test('pastikan parameter mengubah warna dan teks', () {
@@ -25,6 +26,7 @@ void main() {
       'agent': 'CS Nusanet',
       'hint': 'Ketik pertanyaan...',
       'close': '0',
+      'enter': '1',
     });
 
     expect(options.theme.myBubbleColor, const Color(0xFF7F3BBA));
@@ -36,6 +38,7 @@ void main() {
     expect(options.strings.agentName, 'CS Nusanet');
     expect(options.strings.hintText, 'Ketik pertanyaan...');
     expect(options.showClose, isFalse);
+    expect(options.enterSends, isTrue);
   });
 
   test('pastikan teks tetap terbaca di warna terang', () {
@@ -43,8 +46,9 @@ void main() {
   });
 
   test('pastikan nilai yang tidak valid diabaikan', () {
-    final options = _options({'color': 'merah', 'appbar': '12345', 'title': '  '});
+    final options = _options({'color': 'merah', 'appbar': '12345', 'title': '  ', 'enter': 'ya'});
 
+    expect(options.enterSends, isFalse);
     expect(options.color, isNull);
     expect(options.appBarColor, isNull);
     expect(options.title, isNull);

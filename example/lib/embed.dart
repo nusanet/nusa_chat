@@ -45,6 +45,7 @@ class EmbedApp extends StatelessWidget {
         ),
         theme: options.theme,
         strings: options.strings,
+        enterSends: options.enterSends,
         // Without onBack, and as the first route, the chat has no back button.
         actions: [
           if (embedded && options.showClose)

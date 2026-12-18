@@ -11,6 +11,7 @@ import 'package:nusa_chat/nusa_chat.dart';
 /// | `appbar` | app bar background, as `rrggbb` |
 /// | `title`, `agent`, `hint` | app bar title, agent name, composer placeholder |
 /// | `close=0` | hides the X |
+/// | `enter=1` | the phone keyboard's Enter sends too ([NusaChatPage.enterSends]) |
 /// | `website` | website id on the bridge, one of the ids allowed at build time |
 class EmbedOptions {
   final Color? color;
@@ -19,6 +20,7 @@ class EmbedOptions {
   final String? agentName;
   final String? hintText;
   final bool showClose;
+  final bool enterSends;
   final String websiteId;
 
   /// [websiteIds] are the ids `website` may name, separated by commas, at least
@@ -30,6 +32,7 @@ class EmbedOptions {
       agentName = _text(query['agent']),
       hintText = _text(query['hint']),
       showClose = query['close'] != '0',
+      enterSends = query['enter'] == '1',
       websiteId = _website(query['website'], websiteIds);
 
   static final _hexColor = RegExp(r'^#?([0-9a-fA-F]{6})$');

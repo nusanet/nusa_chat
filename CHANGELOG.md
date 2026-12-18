@@ -1,3 +1,11 @@
+## 0.6.3
+
+* Enter to send: Enter on a physical keyboard sends (a computer, or a keyboard on a phone or tablet), and Shift+Enter
+  makes a new line. The phone's on-screen keyboard keeps making new lines.
+* `NusaChatPage.enterSends`: every Enter sends, the on-screen one too; in the apps the keyboard shows a Send key
+  instead of the new-line key. Also on `NusaChatComposer`, for a custom `inputBarBuilder`.
+* Embed: `enter=1` in the iframe URL turns on `enterSends`.
+
 ## 0.6.2
 
 * Camera: opens on a camera without zoom or torch, such as a webcam (the spinner never ended), comes back after the app
