@@ -21,6 +21,9 @@ const _origin = String.fromEnvironment('NUSA_CHAT_ORIGIN', defaultValue: 'http:/
 const _visitorId = String.fromEnvironment('NUSA_CHAT_VISITOR_ID');
 const _displayName = String.fromEnvironment('NUSA_CHAT_DISPLAY_NAME', defaultValue: 'Rihanna');
 
+/// `--dart-define=NUSA_CHAT_ENTER_SENDS=true`: the phone keyboard's Enter sends too.
+const _enterSends = bool.fromEnvironment('NUSA_CHAT_ENTER_SENDS');
+
 /// Google Maps key with the Maps Static API enabled, for location previews.
 /// Without it the preview is a drawn placeholder.
 const _googleMapsKey = String.fromEnvironment('NUSA_CHAT_GOOGLE_MAPS_KEY');
@@ -72,6 +75,7 @@ class HomePage extends StatelessWidget {
               context,
               page: NusaChatPage(
                 config: _config,
+                enterSends: _enterSends,
                 onReportTap: () => _snack(context, 'Laporkan percakapan'),
                 attachments: NusaChatAttachmentOptions(
                   googleMap: _googleMapsKey.isEmpty ? null : const NusaChatGoogleMap(apiKey: _googleMapsKey),

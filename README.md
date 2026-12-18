@@ -65,6 +65,12 @@ When the visitor types `/`, the chat lists the website's commands from the bridg
 composer, narrowed down as they type; tapping one puts it in the composer (e.g. `/status `) for the visitor to send.
 When the request fails or returns no commands, nothing is shown. Turn it off with `NusaChatPage(..., commands: false)`.
 
+### Enter to send
+
+Enter on a physical keyboard sends (a computer, or a keyboard on a phone or tablet); Shift+Enter makes a new line.
+The phone's on-screen keyboard makes new lines. With `NusaChatPage(..., enterSends: true)` every Enter sends, the
+on-screen one too: in the apps the keyboard shows a Send key instead of the new-line key.
+
 Restyle it through the theme (every field is optional; null follows the composer):
 
 ```dart
@@ -172,6 +178,7 @@ flutter build web -t lib/embed.dart \
 | `agent` | Agent name |
 | `hint` | Composer placeholder |
 | `close=0` | Hides the X, for an iframe without the script below |
+| `enter=1` | Enter on a phone's on-screen keyboard sends too, as with [`enterSends: true`](#enter-to-send). Enter on a computer always sends |
 
 Anyone can edit the URL, so never read `visitorId` or `baseUrl` from it. For any other styling, change `embed.dart`
 (see [Customization](#customization)); the website's CSS only reaches the box around the chat.

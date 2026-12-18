@@ -232,6 +232,12 @@ class NusaChatPage extends StatefulWidget {
   /// composer for the visitor to send.
   final bool commands;
 
+  /// Every Enter sends, the phone keyboard's too: it shows a Send key in
+  /// place of the new-line key. Off, only Enter on a physical keyboard sends
+  /// (a computer, or a keyboard on a phone or tablet), and the phone keyboard
+  /// makes new lines. Shift+Enter always makes a new line.
+  final bool enterSends;
+
   /// Replaces the default [NusaChatCommandSuggestions].
   final NusaChatCommandSuggestionsBuilder? commandSuggestionsBuilder;
 
@@ -288,6 +294,7 @@ class NusaChatPage extends StatefulWidget {
     this.mediaService,
     this.emoji = true,
     this.commands = true,
+    this.enterSends = false,
     this.commandSuggestionsBuilder,
     this.emojiStore,
     this.onNotice,
@@ -1269,6 +1276,7 @@ class _NusaChatPageState extends State<NusaChatPage> with WidgetsBindingObserver
             onRecord: options.voice ? _startRecording : null,
             onEmoji: widget.emoji ? _toggleEmojiPanel : null,
             emojiPanelOpen: _emojiPanelOpen.value,
+            enterSends: widget.enterSends,
             recording: elapsed == null
                 ? null
                 : NusaChatRecording(

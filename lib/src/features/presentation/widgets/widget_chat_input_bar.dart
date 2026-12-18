@@ -1,6 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:nusa_chat/src/core/theme/nusa_chat_theme.dart';
 import 'package:nusa_chat/src/core/util/icons.dart';
+import 'package:nusa_chat/src/core/util/local_file.dart';
 import 'package:nusa_chat/src/core/util/media_helper.dart';
 import 'package:nusa_chat/src/core/util/styles/spacing.dart';
 import 'package:nusa_chat/src/features/presentation/widgets/widget_chat_send_button.dart';
@@ -51,6 +54,11 @@ class NusaChatComposer {
   /// then shows a keyboard.
   final bool emojiPanelOpen;
 
+  /// [NusaChatPage.enterSends]: every Enter sends, the phone keyboard's too.
+  /// Otherwise only Enter on a physical keyboard sends. Shift+Enter always
+  /// makes a new line.
+  final bool enterSends;
+
   const NusaChatComposer({
     required this.controller,
     required this.focusNode,
@@ -63,6 +71,7 @@ class NusaChatComposer {
     this.recording,
     this.onEmoji,
     this.emojiPanelOpen = false,
+    this.enterSends = false,
   });
 }
 
@@ -308,7 +317,40 @@ class _FieldState extends State<_Field> {
     );
   }
 
+  static bool get _phone =>
+      defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS;
+
+  /// Whether a key event Enter sends. A phone browser reports its on-screen
+  /// Enter as a key event too, so there it only sends with [NusaChatComposer.enterSends].
+  bool get _keyEnterSends => widget.composer.enterSends || !(NusaChatLocalFile.isWeb && _phone);
+
+  /// The phone keyboard shows Send instead of a new-line key. Native apps
+  /// only: in a browser the Send hint makes Shift+Enter send as well, and the
+  /// key event already covers the on-screen Enter there.
+  bool get _sendAction => widget.composer.enterSends && !NusaChatLocalFile.isWeb;
+
+  void _sendIfAny() {
+    if (widget.composer.controller.text.trim().isNotEmpty) widget.composer.send();
+  }
+
+  KeyEventResult _onKeyEvent(FocusNode node, KeyEvent event) {
+    final enter = event.logicalKey == LogicalKeyboardKey.enter || event.logicalKey == LogicalKeyboardKey.numpadEnter;
+    if (!enter || event is KeyUpEvent || HardwareKeyboard.instance.isShiftPressed) return KeyEventResult.ignored;
+    // Enter that confirms an IME word (Japanese, Chinese…) is not a send.
+    if (widget.composer.controller.value.composing.isValid) return KeyEventResult.ignored;
+    if (event is KeyDownEvent) _sendIfAny();
+    // Handled even when empty, so Enter never leaves a stray new line.
+    return KeyEventResult.handled;
+  }
+
   Widget _buildTextField(NusaChatTheme theme, NusaChatComposer composer) {
+    final field = _buildPlainTextField(theme, composer);
+    if (!_keyEnterSends) return field;
+    return Focus(canRequestFocus: false, skipTraversal: true, onKeyEvent: _onKeyEvent, child: field);
+  }
+
+  Widget _buildPlainTextField(NusaChatTheme theme, NusaChatComposer composer) {
+    final sendAction = _sendAction;
     return TextField(
       controller: composer.controller,
       focusNode: composer.focusNode,
@@ -316,6 +358,10 @@ class _FieldState extends State<_Field> {
       maxLines: 5,
       maxLength: 4096,
       keyboardType: TextInputType.multiline,
+      textInputAction: sendAction ? TextInputAction.send : null,
+      onSubmitted: sendAction ? (_) => _sendIfAny() : null,
+      // Keeps the keyboard up after Send, ready for the next message.
+      onEditingComplete: sendAction ? () {} : null,
       textCapitalization: TextCapitalization.sentences,
       onTapOutside: (_) => composer.focusNode.unfocus(),
       style: theme.inputTextStyle,

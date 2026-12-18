@@ -115,6 +115,26 @@ void main() {
     verify(mockRepository.sendText(tSession, 'Kapan selesai?'));
   });
 
+  testWidgets('pastikan enterSends: Kirim di keyboard layar mengirim pesan', (tester) async {
+    await pump(
+      tester,
+      NusaChatPage(
+        config: tConfig,
+        bloc: buildBloc(),
+        attachments: const NusaChatAttachmentOptions.none(),
+        enterSends: true,
+      ),
+    );
+
+    await tester.showKeyboard(find.byType(TextField));
+    await tester.enterText(find.byType(TextField), 'Kapan selesai?');
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pump();
+    await tester.pump();
+
+    verify(mockRepository.sendText(tSession, 'Kapan selesai?'));
+  });
+
   testWidgets('pastikan initialMessage mengisi composer tanpa terkirim otomatis', (tester) async {
     await pump(
       tester,
