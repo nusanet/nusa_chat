@@ -142,6 +142,9 @@ class NusaChatMessageData {
   /// Shows the message actions (copy); null when there is no text to copy.
   final VoidCallback? onLongPress;
 
+  /// Opens a link of the message; null on a failed one, where a tap resends.
+  final ValueChanged<Uri>? onLinkTap;
+
   /// Sends the tapped button of [ChatMessage.buttons]; null when the message
   /// has none or is already answered.
   final ValueChanged<ChatButton>? onButtonTap;
@@ -153,6 +156,7 @@ class NusaChatMessageData {
     required this.showSender,
     this.onRetry,
     this.onLongPress,
+    this.onLinkTap,
     this.onButtonTap,
   });
 }
@@ -1106,6 +1110,7 @@ class _NusaChatPageState extends State<NusaChatPage> with WidgetsBindingObserver
       showSender: showSender,
       onRetry: failed ? () => _bloc.add(ChatMessageRetried(localId: message.localId)) : null,
       onLongPress: _copyableText(message) == null ? null : () => _showMessageActions(message),
+      onLinkTap: failed ? null : _open,
       onButtonTap: message.buttons.isEmpty || answered
           ? null
           : (button) => _bloc.add(ChatButtonReplySubmitted(messageLocalId: message.localId, button: button)),
@@ -1122,6 +1127,8 @@ class _NusaChatPageState extends State<NusaChatPage> with WidgetsBindingObserver
           status: message.isMine ? message.status : null,
           onTap: data.onRetry,
           onLongPress: data.onLongPress,
+          onLinkTap: data.onLinkTap,
+          selectable: NusaChatLocalFile.isWeb && _copyableText(message) != null,
         );
     final row = NusaChatMessageRow(
       bubble: bubble,

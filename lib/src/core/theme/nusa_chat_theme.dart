@@ -27,11 +27,17 @@ class NusaChatTheme {
   final TextStyle myTimeStyle;
   final Color myStatusColor;
 
+  /// Links in [myTextStyle]; underlined when null.
+  final TextStyle? myLinkStyle;
+
   // ---- agent ----
   final Color agentBubbleColor;
   final TextStyle agentTextStyle;
   final TextStyle agentTimeStyle;
   final TextStyle agentNameStyle;
+
+  /// Links in [agentTextStyle]; underlined when null.
+  final TextStyle? agentLinkStyle;
   final Color agentAvatarColor;
   final Color agentAvatarIconColor;
   final List<BoxShadow> agentBubbleShadow;
@@ -206,6 +212,8 @@ class NusaChatTheme {
     required this.snackBarRadius,
     required this.snackBarDuration,
     this.snackBarMargin,
+    this.myLinkStyle,
+    this.agentLinkStyle,
     this.commandColor,
     this.commandBorderColor,
     this.commandTextStyle,
@@ -363,6 +371,8 @@ class NusaChatTheme {
     double? snackBarRadius,
     Duration? snackBarDuration,
     EdgeInsetsGeometry? snackBarMargin,
+    TextStyle? myLinkStyle,
+    TextStyle? agentLinkStyle,
     Color? commandColor,
     Color? commandBorderColor,
     TextStyle? commandTextStyle,
@@ -428,6 +438,8 @@ class NusaChatTheme {
       snackBarRadius: snackBarRadius ?? this.snackBarRadius,
       snackBarDuration: snackBarDuration ?? this.snackBarDuration,
       snackBarMargin: snackBarMargin ?? this.snackBarMargin,
+      myLinkStyle: myLinkStyle ?? this.myLinkStyle,
+      agentLinkStyle: agentLinkStyle ?? this.agentLinkStyle,
       commandColor: commandColor ?? this.commandColor,
       commandBorderColor: commandBorderColor ?? this.commandBorderColor,
       commandTextStyle: commandTextStyle ?? this.commandTextStyle,

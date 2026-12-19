@@ -11,7 +11,8 @@ Bridge over REST and WebSocket.
   (pencil, text, arrow) before sending.
 - Documents (PDF, Word, Excel), current location and voice notes.
 - Emoji panel with categories, search (Indonesian and English) and recently used emoji.
-- Long-press a message to copy its text.
+- Links in messages open with a tap.
+- Long-press a message to copy its text; on the web, select the text instead.
 - Day dividers and a floating date while scrolling; full-screen photo viewer with pinch and double-tap zoom.
 - Restyle with `NusaChatTheme` / `NusaChatStrings`, or replace parts with builders.
 
@@ -270,7 +271,8 @@ its CORS preflight for the REST calls.
 | Back button | `leading:` (replace) or `onBack:` (behaviour) |
 | Whole app bar | `appBarBuilder: (context, data) => AppBar(...)` — `data` has title, connection, onBack |
 | Message row | `messageBuilder: (context, data, defaultWidget) => …` |
-| Bubble only | `bubbleBuilder: (context, data) => …` (wire `data.onLongPress` to keep copy) |
+| Bubble only | `bubbleBuilder: (context, data) => …` (wire `data.onLongPress` to keep copy, and show the text with `NusaChatMessageText` and `data.onLinkTap` to keep links) |
+| Link look | `theme: NusaChatTheme.fallback().copyWith(myLinkStyle: …, agentLinkStyle: …)` |
 | Agent avatar | `agentAvatarBuilder: (context) => NusaChatAvatar(child: Image.asset(...))` |
 | Composer | `inputBarBuilder: (context, composer) => …` (`controller`, `focusNode`, `send`, `canSend`) |
 | Send button | `sendButtonBuilder: (context, onSend) => …` (`onSend` is null when empty) |

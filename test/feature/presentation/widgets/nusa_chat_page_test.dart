@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/mockito.dart';
 import 'package:nusa_chat/nusa_chat.dart';
 import 'package:nusa_chat/src/core/error/failure.dart';
+import 'package:nusa_chat/src/core/util/local_file.dart';
 import 'package:nusa_chat/src/features/domain/entities/chat_socket_event.dart';
 import 'package:nusa_chat/src/features/domain/use_cases/connect_chat_socket/connect_chat_socket.dart';
 import 'package:nusa_chat/src/features/domain/use_cases/disconnect_chat_socket/disconnect_chat_socket.dart';
@@ -171,6 +172,21 @@ void main() {
     expect(copied, 'Terima kasih informasinya.');
     expect(find.text('Salin'), findsNothing);
     expect(find.text('Pesan disalin'), findsOneWidget);
+  });
+
+  testWidgets('pastikan di web teks bisa dipilih tanpa menu salin, di aplikasi sebaliknya', (tester) async {
+    addTearDown(() => NusaChatLocalFile.debugIsWeb = null);
+    await pump(tester, NusaChatPage(config: tConfig, bloc: buildBloc()));
+    expect(find.byType(SelectionArea), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+    NusaChatLocalFile.debugIsWeb = true;
+    await pump(tester, NusaChatPage(config: tConfig, bloc: buildBloc()));
+    expect(find.byType(SelectionArea), findsNWidgets(2));
+
+    await tester.longPress(find.text('Terima kasih informasinya.'));
+    await tester.pumpAndSettle();
+    expect(find.text('Salin'), findsNothing);
   });
 
   testWidgets('pastikan snackbar mengikuti tema', (tester) async {

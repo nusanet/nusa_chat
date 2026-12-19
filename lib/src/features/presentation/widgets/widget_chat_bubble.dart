@@ -3,6 +3,7 @@ import 'package:nusa_chat/src/core/theme/nusa_chat_theme.dart';
 import 'package:nusa_chat/src/core/util/icons.dart';
 import 'package:nusa_chat/src/core/util/styles/spacing.dart';
 import 'package:nusa_chat/src/features/domain/entities/chat_message.dart';
+import 'package:nusa_chat/src/features/presentation/widgets/widget_chat_message_text.dart';
 import 'package:nusa_chat/src/features/presentation/widgets/widget_svg_icon.dart';
 
 /// A message bubble. The visitor's
@@ -26,8 +27,15 @@ class NusaChatBubble extends StatelessWidget {
   /// Tapping a failed bubble retries it.
   final VoidCallback? onTap;
 
-  /// Opens the message actions (copy).
+  /// Opens the message actions (copy). Not used when [selectable]: holding
+  /// the text selects it instead.
   final VoidCallback? onLongPress;
+
+  /// Opens a link tapped in [text]; links are plain text when null.
+  final ValueChanged<Uri>? onLinkTap;
+
+  /// Lets [text] be selected, as on any web page.
+  final bool selectable;
 
   const NusaChatBubble({
     super.key,
@@ -38,12 +46,23 @@ class NusaChatBubble extends StatelessWidget {
     this.status,
     this.onTap,
     this.onLongPress,
+    this.onLinkTap,
+    this.selectable = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = NusaChatThemeScope.of(context);
     final textStyle = isMine ? theme.myTextStyle : theme.agentTextStyle;
+    final messageText = NusaChatMessageText(
+      text: text,
+      style: textStyle,
+      linkStyle: isMine ? theme.myLinkStyle : theme.agentLinkStyle,
+      onLinkTap: onLinkTap,
+      selectable: selectable,
+      onTap: onTap,
+    );
+    final onLongPress = selectable ? null : this.onLongPress;
     final timeStyle = isMine ? theme.myTimeStyle : theme.agentTimeStyle;
     final radius = Radius.circular(theme.bubbleRadius);
     final tail = Radius.circular(theme.bubbleTailRadius);
@@ -68,11 +87,7 @@ class NusaChatBubble extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.end,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              widthFactor: 1,
-              child: Text(text, style: textStyle),
-            ),
+            Align(alignment: Alignment.centerLeft, widthFactor: 1, child: messageText),
             const SizedBox(height: BaseSpacing.xs),
             meta,
           ],
@@ -99,10 +114,7 @@ class NusaChatBubble extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     if (hasText) ...[
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: Text(text, style: textStyle),
-                      ),
+                      Align(alignment: Alignment.centerLeft, child: messageText),
                       const SizedBox(height: BaseSpacing.xs),
                     ],
                     meta,

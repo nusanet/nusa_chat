@@ -1,3 +1,10 @@
+## 0.6.4
+
+* Links in messages and captions (`https://…`, `www.…`, `nusa.id/promo`) are underlined and open with a tap. Restyle
+  them with `NusaChatTheme.myLinkStyle` and `agentLinkStyle`; `NusaChatMessageText` and `NusaChatMessageData.onLinkTap`
+  keep them in a custom `bubbleBuilder`.
+* Web: message text can be selected and copied like on any page, in place of the long-press copy menu.
+
 ## 0.6.3
 
 * Enter to send: Enter on a physical keyboard sends (a computer, or a keyboard on a phone or tablet), and Shift+Enter
