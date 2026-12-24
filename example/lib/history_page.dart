@@ -179,7 +179,7 @@ class _ConversationThreadPageState extends State<ConversationThreadPage> {
     return NusaChatMessageRow(
       key: ValueKey(message.localId),
       isMine: message.isMine,
-      senderName: _strings.agentName,
+      senderName: _strings.senderName(message),
       avatar: const NusaChatAvatar(),
       bubble: NusaChatBubble(
         text: media == null ? _strings.displayText(message) : message.text,

@@ -26,6 +26,7 @@ sealed class SocketEventModel extends Equatable {
           filename: json['filename'] as String?,
           buttons: chatButtonsFromJson(json['buttons']),
           from: json['from'] as String?,
+          senderName: json['sender_name'] as String?,
           createdAt: json['created_at'] as String?,
         );
       default:
@@ -62,7 +63,7 @@ class SocketErrorModel extends SocketEventModel {
   List<Object?> get props => [error];
 }
 
-/// `{type: "message", from: "agent", message_type, body(+buttons) | media_url+caption(+filename), message_id}`.
+/// `{type: "message", from: "agent", sender_name, message_type, body(+buttons) | media_url+caption(+filename), message_id}`.
 /// The agent's `media_url` is a direct link (docs/13-media-support.md § Temuan penting).
 class SocketAgentMessageModel extends SocketEventModel {
   final String? messageId;
@@ -73,6 +74,7 @@ class SocketAgentMessageModel extends SocketEventModel {
   final String? filename;
   final List<ChatButton> buttons;
   final String? from;
+  final String? senderName;
   final String? createdAt;
 
   const SocketAgentMessageModel({
@@ -84,6 +86,7 @@ class SocketAgentMessageModel extends SocketEventModel {
     this.filename,
     this.buttons = const [],
     this.from,
+    this.senderName,
     this.createdAt,
   });
 
@@ -99,6 +102,7 @@ class SocketAgentMessageModel extends SocketEventModel {
         media: mediaUrl == null || mediaUrl!.isEmpty ? null : ChatMedia(url: mediaUrl, fileName: filename),
         buttons: buttons,
         isMine: false,
+        senderName: senderName,
         // The agent push carries no timestamp; it is shown as "now".
         createdAt: DateTime.tryParse(createdAt ?? '') ?? DateTime.now(),
         status: ChatMessageStatus.sent,
@@ -107,7 +111,18 @@ class SocketAgentMessageModel extends SocketEventModel {
   }
 
   @override
-  List<Object?> get props => [messageId, messageType, body, caption, mediaUrl, filename, buttons, from, createdAt];
+  List<Object?> get props => [
+    messageId,
+    messageType,
+    body,
+    caption,
+    mediaUrl,
+    filename,
+    buttons,
+    from,
+    senderName,
+    createdAt,
+  ];
 }
 
 class SocketUnknownModel extends SocketEventModel {

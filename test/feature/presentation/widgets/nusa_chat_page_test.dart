@@ -315,6 +315,23 @@ void main() {
     expect(find.text('Customer Service'), findsOneWidget);
   });
 
+  testWidgets('pastikan nama pengirim tampil lagi hanya saat pengirimnya berganti', (tester) async {
+    final now = DateTime.now();
+    ChatMessage agent(String id, String? senderName) =>
+        ChatMessage(id: id, localId: id, text: 'Pesan $id', isMine: false, senderName: senderName, createdAt: now);
+    when(mockRepository.getMessages(any, since: anyNamed('since'))).thenAnswer(
+      (_) async =>
+          Right([agent('a', null), agent('b', 'BOT'), agent('c', 'Andi'), agent('d', 'Andi'), agent('e', 'Sari')]),
+    );
+    await pump(tester, NusaChatPage(config: tConfig, bloc: buildBloc()));
+
+    expect(find.text('Pesan e'), findsOneWidget);
+    expect(find.text('Customer Service'), findsOneWidget);
+    expect(find.text('BOT'), findsNothing);
+    expect(find.text('Andi'), findsOneWidget);
+    expect(find.text('Sari'), findsOneWidget);
+  });
+
   testWidgets('pastikan tanggal mengambang tampil saat scroll lalu hilang', (tester) async {
     final start = DateTime.now().subtract(const Duration(days: 30));
     when(mockRepository.getMessages(any, since: anyNamed('since'))).thenAnswer(

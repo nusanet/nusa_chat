@@ -8,7 +8,8 @@ import 'package:nusa_chat/src/features/domain/entities/chat_message.dart';
 class NusaChatStrings {
   final String title;
 
-  /// Name shown above agent messages.
+  /// Name shown above agent messages the server gives no name for, and above
+  /// automatic replies (see [senderName]).
   final String agentName;
   final String hintText;
   final String connecting;
@@ -243,6 +244,13 @@ class NusaChatStrings {
     this.videoCompressFailed = 'Video tidak bisa diproses. Coba lagi.',
     this.videoTooLarge = 'Video terlalu besar untuk dikirim. Coba potong agar lebih pendek.',
   });
+
+  /// The name shown above an agent's [message]: the sender's own, or
+  /// [agentName] when the server gives none or marks it as automatic (`BOT`).
+  String senderName(ChatMessage message) {
+    final name = message.senderName?.trim() ?? '';
+    return name.isEmpty || name == 'BOT' ? agentName : name;
+  }
 
   /// What a bubble shows for [message]: its text, or a label for non-text
   /// messages (followed by the caption when there is one).

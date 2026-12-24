@@ -133,7 +133,7 @@ class NusaChatMessageData {
   /// `HH:mm`.
   final String time;
 
-  /// False for an agent message directly after another agent message.
+  /// False for an agent message directly after another one from the same sender.
   final bool showSender;
 
   /// Resends a failed message; null otherwise.
@@ -710,8 +710,12 @@ class _NusaChatPageState extends State<NusaChatPage> with WidgetsBindingObserver
   Future<void> _openAttachmentMenu() async {
     _dismissInput();
     final box = _composerKey.currentContext?.findRenderObject() as RenderBox?;
-    final screenHeight = MediaQuery.sizeOf(context).height;
-    final bottom = box == null ? 80.0 : screenHeight - box.localToGlobal(Offset.zero).dy;
+    // Measured in the navigator the menu opens in: smaller than the screen when
+    // the host shows the chat in a panel.
+    final area = Navigator.of(context).context.findRenderObject() as RenderBox?;
+    final bottom = box == null || area == null
+        ? 80.0
+        : area.size.height - box.localToGlobal(Offset.zero, ancestor: area).dy;
     final kind = await showNusaChatAttachmentMenu(
       context,
       kinds: widget.attachments.menuKinds,
@@ -1008,7 +1012,10 @@ class _NusaChatPageState extends State<NusaChatPage> with WidgetsBindingObserver
         final previous = index > 0 ? messages[index - 1] : null;
         final newDay =
             previous == null || !DateUtils.isSameDay(previous.createdAt.toLocal(), message.createdAt.toLocal());
-        final sameSender = !newDay && previous.isMine == message.isMine;
+        final sameSender =
+            !newDay &&
+            previous.isMine == message.isMine &&
+            (message.isMine || widget.strings.senderName(previous) == widget.strings.senderName(message));
         final row = _buildMessage(
           context,
           message,
@@ -1133,7 +1140,7 @@ class _NusaChatPageState extends State<NusaChatPage> with WidgetsBindingObserver
     final row = NusaChatMessageRow(
       bubble: bubble,
       isMine: message.isMine,
-      senderName: widget.strings.agentName,
+      senderName: widget.strings.senderName(message),
       avatar: widget.agentAvatarBuilder?.call(context) ?? const NusaChatAvatar(),
       showSender: showSender,
       errorText: failed ? widget.strings.failedToSend : null,

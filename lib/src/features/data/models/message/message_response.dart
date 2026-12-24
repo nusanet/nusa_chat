@@ -23,6 +23,8 @@ class MessageResponse extends Equatable {
   final String? conversationId;
   @JsonKey(name: 'direction')
   final String? direction;
+  @JsonKey(name: 'sender_name')
+  final String? senderName;
   @JsonKey(name: 'type')
   final String? type;
   @JsonKey(name: 'body')
@@ -38,6 +40,7 @@ class MessageResponse extends Equatable {
     required this.messageId,
     this.conversationId,
     required this.direction,
+    this.senderName,
     required this.type,
     this.body,
     this.mediaUrl,
@@ -109,6 +112,7 @@ class MessageResponse extends Equatable {
       buttons: buttons,
       buttonReply: buttonReply,
       isMine: isMine,
+      senderName: senderName,
       createdAt: DateHelper.tryParseServerDate(createdAt) ?? DateTime.now(),
       status: status == 'failed' && isMine ? ChatMessageStatus.failed : ChatMessageStatus.sent,
     );
@@ -125,10 +129,20 @@ class MessageResponse extends Equatable {
   }
 
   @override
-  List<Object?> get props => [messageId, conversationId, direction, type, body, mediaUrl, status, createdAt];
+  List<Object?> get props => [
+    messageId,
+    conversationId,
+    direction,
+    senderName,
+    type,
+    body,
+    mediaUrl,
+    status,
+    createdAt,
+  ];
 
   @override
   String toString() {
-    return 'MessageResponse{messageId: $messageId, conversationId: $conversationId, direction: $direction, type: $type, body: $body, mediaUrl: $mediaUrl, status: $status, createdAt: $createdAt}';
+    return 'MessageResponse{messageId: $messageId, conversationId: $conversationId, direction: $direction, senderName: $senderName, type: $type, body: $body, mediaUrl: $mediaUrl, status: $status, createdAt: $createdAt}';
   }
 }

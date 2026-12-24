@@ -348,6 +348,7 @@ bool _agentReply(String visitorId, String text) {
     jsonEncode({
       'type': 'message',
       'from': 'agent',
+      'sender_name': row['sender_name'],
       'message_type': 'text',
       'body': text,
       'message_id': row['message_id'],
@@ -361,6 +362,7 @@ Map<String, dynamic> _row(_Conversation conversation, String direction, String b
   'conversation_id': conversation.id,
   'visitor_id': conversation.visitorId,
   'direction': direction,
+  'sender_name': direction == 'outbound' ? 'Andi Saputra' : null,
   'type': 'text',
   'body': body,
   'media_url': null,

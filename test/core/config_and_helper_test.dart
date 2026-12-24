@@ -60,6 +60,18 @@ void main() {
     });
   });
 
+  test('NusaChatStrings.senderName memakai agentName saat nama kosong atau BOT', () {
+    const strings = NusaChatStrings(agentName: 'CS');
+    String nameOf(String? senderName) => strings.senderName(
+      ChatMessage(localId: 'x', text: 'x', isMine: false, senderName: senderName, createdAt: DateTime(2026)),
+    );
+
+    expect(nameOf('Andi Saputra'), 'Andi Saputra');
+    expect(nameOf(null), 'CS');
+    expect(nameOf(' '), 'CS');
+    expect(nameOf('BOT'), 'CS');
+  });
+
   test('NusaChatStrings.displayText memberi label untuk pesan non-teks', () {
     const strings = NusaChatStrings();
     ChatMessage message(ChatMessageType type, String text) =>

@@ -270,6 +270,45 @@ void main() {
     expect(find.text('Video'), findsNothing);
   });
 
+  testWidgets('pastikan menu lampiran tetap di dalam panel, tepat di atas composer', (tester) async {
+    const panelKey = Key('panel');
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Align(
+          alignment: Alignment.bottomRight,
+          child: Padding(
+            padding: const EdgeInsets.only(right: 24, bottom: 96),
+            child: SizedBox(
+              key: panelKey,
+              width: 400,
+              height: 480,
+              child: Navigator(
+                onGenerateRoute: (_) => MaterialPageRoute<void>(
+                  builder: (_) => NusaChatPage(config: tConfig, bloc: buildBloc(), mediaService: media),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    socket.add(const ChatSocketOpened());
+    await tester.pump();
+
+    await tester.tap(find.byTooltip('Lampiran'));
+    await tester.pumpAndSettle();
+
+    final panel = tester.getRect(find.byKey(panelKey));
+    final menu = tester.getRect(find.byType(NusaChatAttachmentMenu));
+    final composer = tester.getRect(find.byType(NusaChatInputBar));
+    expect(menu.left, panel.left + 16);
+    expect(menu.right, lessThanOrEqualTo(panel.right));
+    expect(menu.top, greaterThanOrEqualTo(panel.top));
+    expect(menu.bottom, composer.top - 8);
+  });
+
   testWidgets('pastikan mic dan kamera tampil saat kosong, tombol kirim saat mengetik', (tester) async {
     await pump(tester);
 

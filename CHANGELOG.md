@@ -1,3 +1,11 @@
+## 0.6.5
+
+* Agent messages show the name of who sent them (the bridge's `sender_name`), and show it again when the sender
+  changes. `NusaChatStrings.agentName` is shown when the bridge gives no name and for automatic replies (`BOT`). Custom
+  builders get it from `ChatMessage.senderName` or `NusaChatStrings.senderName(message)`.
+* The attachment menu opens above the composer when the chat is shown in a panel with its own `Navigator`, such as a
+  floating chat on the web. It opened at the bottom left of the whole page.
+
 ## 0.6.4
 
 * Links in messages and captions (`https://…`, `www.…`, `nusa.id/promo`) are underlined and open with a tap. Restyle
