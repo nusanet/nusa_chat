@@ -266,7 +266,7 @@ its CORS preflight for the REST calls.
 | What | How |
 |---|---|
 | Colours / text styles | `theme: NusaChatTheme.fallback().copyWith(myBubbleColor: …, sendButtonGradient: …)` |
-| Texts | `strings: NusaChatStrings(title: 'Bantuan', agentName: 'CS Nusanet', hintText: …)` |
+| Texts | `strings: NusaChatStrings(title: 'Bantuan', agentName: 'CS Nusanet', hintText: …)` — `agentName` is shown when the bridge gives no `sender_name`, and for automatic replies |
 | App bar actions | `actions: [NusaChatIconButton(icon: Icon(Icons.call), onTap: …)]` |
 | Back button | `leading:` (replace) or `onBack:` (behaviour) |
 | Whole app bar | `appBarBuilder: (context, data) => AppBar(...)` — `data` has title, connection, onBack |

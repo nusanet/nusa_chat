@@ -11,7 +11,9 @@ enum NusaChatAttachmentKind { gallery, video, document, location }
 
 /// Opens the attachment menu: a white card above the
 /// composer, over a dimmed chat, listing [kinds] with tinted icon discs.
-/// [bottom] is the distance from the bottom of the screen to the composer's top.
+/// It opens in the nearest [Navigator], so it stays inside a chat shown in a
+/// panel. [bottom] is the distance from that navigator's bottom to the
+/// composer's top.
 Future<NusaChatAttachmentKind?> showNusaChatAttachmentMenu(
   BuildContext context, {
   required List<NusaChatAttachmentKind> kinds,
@@ -21,6 +23,7 @@ Future<NusaChatAttachmentKind?> showNusaChatAttachmentMenu(
   final theme = NusaChatThemeScope.of(context);
   return showGeneralDialog<NusaChatAttachmentKind>(
     context: context,
+    useRootNavigator: false,
     barrierDismissible: true,
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     barrierColor: const Color(0x52121926),

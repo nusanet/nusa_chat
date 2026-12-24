@@ -163,6 +163,12 @@ class ChatMessage extends Equatable {
   /// 0–1 while the file of a pending message is uploading; null otherwise.
   final double? uploadProgress;
   final bool isMine;
+
+  /// Who sent an agent message, as the server names them: a person, an
+  /// assistant or `BOT` for automatic replies. Null for the visitor's messages
+  /// and when the server does not know. `NusaChatStrings.senderName` gives the
+  /// name to show.
+  final String? senderName;
   final DateTime createdAt;
   final ChatMessageStatus status;
 
@@ -181,6 +187,7 @@ class ChatMessage extends Equatable {
     this.buttonReply,
     this.uploadProgress,
     required this.isMine,
+    this.senderName,
     required this.createdAt,
     this.status = ChatMessageStatus.sent,
     this.error,
@@ -214,6 +221,7 @@ class ChatMessage extends Equatable {
       buttonReply: buttonReply,
       uploadProgress: uploadProgress,
       isMine: isMine,
+      senderName: senderName,
       createdAt: createdAt ?? this.createdAt,
       status: status ?? this.status,
       error: error,
@@ -233,6 +241,7 @@ class ChatMessage extends Equatable {
     buttonReply,
     uploadProgress,
     isMine,
+    senderName,
     createdAt,
     status,
     error,
@@ -240,6 +249,6 @@ class ChatMessage extends Equatable {
 
   @override
   String toString() {
-    return 'ChatMessage{id: $id, localId: $localId, conversationId: $conversationId, text: $text, type: $type, media: $media, location: $location, buttons: $buttons, buttonReply: $buttonReply, uploadProgress: $uploadProgress, isMine: $isMine, createdAt: $createdAt, status: $status, error: $error}';
+    return 'ChatMessage{id: $id, localId: $localId, conversationId: $conversationId, text: $text, type: $type, media: $media, location: $location, buttons: $buttons, buttonReply: $buttonReply, uploadProgress: $uploadProgress, isMine: $isMine, senderName: $senderName, createdAt: $createdAt, status: $status, error: $error}';
   }
 }

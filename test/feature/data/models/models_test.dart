@@ -84,6 +84,7 @@ void main() {
           type: ChatMessageType.image,
           media: const ChatMedia(url: 'https://media.example.com/foto.jpg'),
           isMine: false,
+          senderName: 'Andi Saputra',
           createdAt: DateTime.utc(2026, 10, 6, 3, 12),
         ),
       ]);
@@ -112,6 +113,7 @@ void main() {
       final event = SocketEventModel.fromJson({
         'type': 'message',
         'from': 'agent',
+        'sender_name': 'Andi Saputra',
         'message_type': 'text',
         'body': 'Ada, silakan cek...',
         'message_id': 'm-3',
@@ -121,6 +123,8 @@ void main() {
       expect(message.id, 'm-3');
       expect(message.text, 'Ada, silakan cek...');
       expect(message.isMine, isFalse);
+      expect(message.senderName, 'Andi Saputra');
+      expect(message.copyWith(error: 'x').senderName, 'Andi Saputra');
       expect(message.type, ChatMessageType.text);
     });
 
