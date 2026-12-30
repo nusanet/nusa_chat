@@ -14,7 +14,7 @@ class SendChatText implements UseCase<String?, ParamsSendChatText> {
 
   @override
   Future<Either<Failure, String?>> call(ParamsSendChatText params) async {
-    return await repository.sendText(params.session, params.text);
+    return await repository.sendText(params.session, params.text, replyToId: params.replyToId);
   }
 }
 
@@ -22,13 +22,16 @@ class ParamsSendChatText extends Equatable {
   final ChatSession session;
   final String text;
 
-  const ParamsSendChatText({required this.session, required this.text});
+  /// `message_id` of the message this replies to.
+  final String? replyToId;
+
+  const ParamsSendChatText({required this.session, required this.text, this.replyToId});
 
   @override
-  List<Object?> get props => [session, text];
+  List<Object?> get props => [session, text, replyToId];
 
   @override
   String toString() {
-    return 'ParamsSendChatText{session: $session, text: $text}';
+    return 'ParamsSendChatText{session: $session, text: $text, replyToId: $replyToId}';
   }
 }

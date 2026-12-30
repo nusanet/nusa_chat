@@ -11,10 +11,10 @@
 //   GET  /v1/widget/{website_id}/media/{media_id}
 //   WS   /v1/ws?visitor_id=..&conversation_id=..                           (Origin checked)
 // plus a helper to play the agent:
-//   POST /agent/{visitor_id}   body: {"text": "..."}
+//   POST /agent/{visitor_id}   body: {"text": "...", "reply_to": "<message_id, optional>"}
 //
 // New conversations are seeded with a sample conversation,
-// and every visitor message gets an automatic agent reply.
+// and every visitor text gets an automatic agent reply that quotes it.
 //
 //   dart run tool/mock_bridge.dart [--port 4000] [--origin http://localhost:5173] [--no-seed] [--no-auto-reply]
 import 'dart:async';
@@ -98,7 +98,7 @@ Future<void> _handle(HttpRequest request) async {
 
   if (request.method == 'POST' && segments.length == 2 && segments[0] == 'agent') {
     final body = await _readJson(request);
-    final ok = _agentReply(segments[1], body['text']?.toString() ?? '');
+    final ok = _agentReply(segments[1], body['text']?.toString() ?? '', replyToId: body['reply_to']);
     return _json(request, ok ? 200 : 404, ok ? {'ok': true} : {'error': 'visitor tidak dikenal'});
   }
 
@@ -142,7 +142,11 @@ Future<void> _handle(HttpRequest request) async {
       }
       if (request.method == 'POST') {
         final body = await _readJson(request);
-        final saved = _saveVisitorMessage(conversation, body['body']?.toString() ?? '');
+        final saved = _saveVisitorMessage(
+          conversation,
+          body['body']?.toString() ?? '',
+          replyToId: body['context_message_id'],
+        );
         return _json(request, 200, {'message_id': saved['message_id']});
       }
     }
@@ -307,9 +311,16 @@ Future<void> _handleSocket(HttpRequest request) async {
         return;
       }
       final mediaId = json['media_id']?.toString();
+      final replyToId = json['context_message_id'];
       final saved = mediaId == null
-          ? _saveVisitorMessage(conversation, json['body']?.toString() ?? '')
-          : _saveVisitorMedia(conversation, json['message_type'].toString(), mediaId, json['caption']?.toString() ?? '');
+          ? _saveVisitorMessage(conversation, json['body']?.toString() ?? '', replyToId: replyToId)
+          : _saveVisitorMedia(
+              conversation,
+              json['message_type'].toString(),
+              mediaId,
+              json['caption']?.toString() ?? '',
+              replyToId: replyToId,
+            );
       socket.add(jsonEncode({'type': 'ack', 'message_id': saved['message_id']}));
     },
     onDone: () {
@@ -319,30 +330,59 @@ Future<void> _handleSocket(HttpRequest request) async {
   );
 }
 
-Map<String, dynamic> _saveVisitorMessage(_Conversation conversation, String text) {
-  final row = _row(conversation, 'inbound', text.length > 4096 ? text.substring(0, 4096) : text, DateTime.now());
+/// `reply_to`: a summary of the visitor's message [id], from any of their
+/// conversations. Null when there is none, and the message goes without a quote.
+Map<String, dynamic>? _replyTo(String visitorId, Object? id) {
+  final rows = _conversations.values.where((c) => c.visitorId == visitorId).expand((c) => c.messages);
+  final original = rows.where((m) => m['message_id'] == id).firstOrNull;
+  if (original == null) return null;
+  var text = original['body'] as String;
+  if (original['type'] == 'interactive') text = (jsonDecode(text) as Map<String, dynamic>)['text'].toString();
+  return {
+    'message_id': id,
+    'from': original['direction'] == 'inbound' ? 'visitor' : 'agent',
+    'sender_name': original['sender_name'],
+    'message_type': original['type'],
+    'body': text.runes.length > 150 ? '${String.fromCharCodes(text.runes.take(150))}…' : text,
+  };
+}
+
+Map<String, dynamic> _saveVisitorMessage(_Conversation conversation, String text, {Object? replyToId}) {
+  final row = _row(conversation, 'inbound', text.length > 4096 ? text.substring(0, 4096) : text, DateTime.now())
+    ..['reply_to'] = _replyTo(conversation.visitorId, replyToId);
   conversation.messages.add(row);
   if (_autoReply) {
     Timer(const Duration(milliseconds: 1500), () {
-      _agentReply(conversation.visitorId, 'Terima kasih, pesan "$text" sudah kami terima. Mohon ditunggu ya.');
+      _agentReply(
+        conversation.visitorId,
+        'Terima kasih, pesan Anda sudah kami terima. Mohon ditunggu ya.',
+        replyToId: row['message_id'],
+      );
     });
   }
   return row;
 }
 
-Map<String, dynamic> _saveVisitorMedia(_Conversation conversation, String type, String mediaId, String caption) {
+Map<String, dynamic> _saveVisitorMedia(
+  _Conversation conversation,
+  String type,
+  String mediaId,
+  String caption, {
+  Object? replyToId,
+}) {
   final row = _row(conversation, 'inbound', caption, DateTime.now())
     ..['type'] = type
-    ..['media_url'] = mediaId;
+    ..['media_url'] = mediaId
+    ..['reply_to'] = _replyTo(conversation.visitorId, replyToId);
   conversation.messages.add(row);
   return row;
 }
 
 /// Saves an agent reply and pushes it like the Cloud API route does.
-bool _agentReply(String visitorId, String text) {
+bool _agentReply(String visitorId, String text, {Object? replyToId}) {
   final conversation = _conversations[_visitorConversation[visitorId]];
   if (conversation == null) return false;
-  final row = _row(conversation, 'outbound', text, DateTime.now());
+  final row = _row(conversation, 'outbound', text, DateTime.now())..['reply_to'] = _replyTo(visitorId, replyToId);
   conversation.messages.add(row);
   _sockets[visitorId]?.add(
     jsonEncode({
@@ -352,6 +392,7 @@ bool _agentReply(String visitorId, String text) {
       'message_type': 'text',
       'body': text,
       'message_id': row['message_id'],
+      'reply_to': row['reply_to'],
     }),
   );
   return true;
@@ -368,6 +409,7 @@ Map<String, dynamic> _row(_Conversation conversation, String direction, String b
   'media_url': null,
   'wa_message_id': null,
   'status': 'sent',
+  'reply_to': null,
   'created_at': at.toUtc().toIso8601String(),
 };
 

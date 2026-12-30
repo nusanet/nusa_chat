@@ -35,6 +35,22 @@ class NusaChatStrings {
   /// Shown after a message is copied.
   final String copied;
 
+  /// The message action that replies to it.
+  final String reply;
+
+  /// Tooltip of the arrow that opens a message's actions on the web.
+  final String messageMenu;
+
+  /// The visitor's name on a quote of their own message.
+  final String quoteMe;
+
+  /// What a quote shows for a message without text (see [quoteText]).
+  final String quoteImage;
+  final String quoteVideo;
+  final String quoteDocument;
+  final String quoteAudio;
+  final String quoteLocation;
+
   /// Labels for media messages, used where only text fits (e.g. a custom
   /// bubble built from `NusaChatMessageData.displayText`).
   final String imageLabel;
@@ -182,6 +198,14 @@ class NusaChatStrings {
     this.failedToSend = 'Gagal terkirim. Ketuk untuk kirim ulang.',
     this.copy = 'Salin',
     this.copied = 'Pesan disalin',
+    this.reply = 'Balas',
+    this.messageMenu = 'Opsi pesan',
+    this.quoteMe = 'Anda',
+    this.quoteImage = 'Foto',
+    this.quoteVideo = 'Video',
+    this.quoteDocument = 'Dokumen',
+    this.quoteAudio = 'Pesan suara',
+    this.quoteLocation = 'Lokasi',
     this.imageLabel = '[Gambar]',
     this.videoLabel = '[Video]',
     this.documentLabel = '[Dokumen]',
@@ -247,9 +271,29 @@ class NusaChatStrings {
 
   /// The name shown above an agent's [message]: the sender's own, or
   /// [agentName] when the server gives none or marks it as automatic (`BOT`).
-  String senderName(ChatMessage message) {
-    final name = message.senderName?.trim() ?? '';
+  String senderName(ChatMessage message) => _agentName(message.senderName);
+
+  String _agentName(String? senderName) {
+    final name = senderName?.trim() ?? '';
     return name.isEmpty || name == 'BOT' ? agentName : name;
+  }
+
+  /// The name on the quote of [reply]: [quoteMe] for the visitor's own
+  /// message, else the sender's as in [senderName].
+  String quoteName(ChatReply reply) => reply.isMine ? quoteMe : _agentName(reply.senderName);
+
+  /// What the quote of [reply] shows: the message's text, or a label for its type.
+  String quoteText(ChatReply reply) {
+    if (reply.text.isNotEmpty) return reply.text;
+    return switch (reply.type) {
+      ChatMessageType.text || ChatMessageType.interactive => '',
+      ChatMessageType.image => quoteImage,
+      ChatMessageType.video => quoteVideo,
+      ChatMessageType.document => quoteDocument,
+      ChatMessageType.audio => quoteAudio,
+      ChatMessageType.location => quoteLocation,
+      ChatMessageType.unknown => unsupportedLabel,
+    };
   }
 
   /// What a bubble shows for [message]: its text, or a label for non-text
@@ -317,6 +361,14 @@ class NusaChatStrings {
     String? failedToSend,
     String? copy,
     String? copied,
+    String? reply,
+    String? messageMenu,
+    String? quoteMe,
+    String? quoteImage,
+    String? quoteVideo,
+    String? quoteDocument,
+    String? quoteAudio,
+    String? quoteLocation,
     String? imageLabel,
     String? videoLabel,
     String? documentLabel,
@@ -394,6 +446,14 @@ class NusaChatStrings {
       failedToSend: failedToSend ?? this.failedToSend,
       copy: copy ?? this.copy,
       copied: copied ?? this.copied,
+      reply: reply ?? this.reply,
+      messageMenu: messageMenu ?? this.messageMenu,
+      quoteMe: quoteMe ?? this.quoteMe,
+      quoteImage: quoteImage ?? this.quoteImage,
+      quoteVideo: quoteVideo ?? this.quoteVideo,
+      quoteDocument: quoteDocument ?? this.quoteDocument,
+      quoteAudio: quoteAudio ?? this.quoteAudio,
+      quoteLocation: quoteLocation ?? this.quoteLocation,
       imageLabel: imageLabel ?? this.imageLabel,
       videoLabel: videoLabel ?? this.videoLabel,
       documentLabel: documentLabel ?? this.documentLabel,

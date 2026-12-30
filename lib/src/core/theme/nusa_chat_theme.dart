@@ -57,6 +57,30 @@ class NusaChatTheme {
   /// Opacity of the buttons once the message is answered.
   final double messageButtonDisabledOpacity;
 
+  // ---- quotes (replies) ----
+  /// Fill of the quote in the visitor's bubbles; a light wash of [myTextStyle]'s colour when null.
+  final Color? myQuoteColor;
+
+  /// Name and side line of the quote in the visitor's bubbles; [myTextStyle], small and semibold, when null.
+  final TextStyle? myQuoteNameStyle;
+
+  /// Text of the quote in the visitor's bubbles; [myTextStyle], small and slightly transparent, when null.
+  final TextStyle? myQuoteTextStyle;
+
+  /// Fill of the quote in agent bubbles and above the composer; a light wash of [primaryColor] when null.
+  final Color? agentQuoteColor;
+
+  /// Name and side line of the quote in agent bubbles and above the composer; [primaryColor], small and semibold,
+  /// when null.
+  final TextStyle? agentQuoteNameStyle;
+
+  /// Text of the quote in agent bubbles and above the composer; [agentTextStyle], small and slightly transparent,
+  /// when null.
+  final TextStyle? agentQuoteTextStyle;
+
+  /// Behind the message a tapped quote scrolled to, for a moment; a light wash of [primaryColor] when null.
+  final Color? quotedHighlightColor;
+
   // ---- composer ----
   final Color composerColor;
   final Color inputFillColor;
@@ -214,6 +238,13 @@ class NusaChatTheme {
     this.snackBarMargin,
     this.myLinkStyle,
     this.agentLinkStyle,
+    this.myQuoteColor,
+    this.myQuoteNameStyle,
+    this.myQuoteTextStyle,
+    this.agentQuoteColor,
+    this.agentQuoteNameStyle,
+    this.agentQuoteTextStyle,
+    this.quotedHighlightColor,
     this.commandColor,
     this.commandBorderColor,
     this.commandTextStyle,
@@ -373,6 +404,13 @@ class NusaChatTheme {
     EdgeInsetsGeometry? snackBarMargin,
     TextStyle? myLinkStyle,
     TextStyle? agentLinkStyle,
+    Color? myQuoteColor,
+    TextStyle? myQuoteNameStyle,
+    TextStyle? myQuoteTextStyle,
+    Color? agentQuoteColor,
+    TextStyle? agentQuoteNameStyle,
+    TextStyle? agentQuoteTextStyle,
+    Color? quotedHighlightColor,
     Color? commandColor,
     Color? commandBorderColor,
     TextStyle? commandTextStyle,
@@ -440,6 +478,13 @@ class NusaChatTheme {
       snackBarMargin: snackBarMargin ?? this.snackBarMargin,
       myLinkStyle: myLinkStyle ?? this.myLinkStyle,
       agentLinkStyle: agentLinkStyle ?? this.agentLinkStyle,
+      myQuoteColor: myQuoteColor ?? this.myQuoteColor,
+      myQuoteNameStyle: myQuoteNameStyle ?? this.myQuoteNameStyle,
+      myQuoteTextStyle: myQuoteTextStyle ?? this.myQuoteTextStyle,
+      agentQuoteColor: agentQuoteColor ?? this.agentQuoteColor,
+      agentQuoteNameStyle: agentQuoteNameStyle ?? this.agentQuoteNameStyle,
+      agentQuoteTextStyle: agentQuoteTextStyle ?? this.agentQuoteTextStyle,
+      quotedHighlightColor: quotedHighlightColor ?? this.quotedHighlightColor,
       commandColor: commandColor ?? this.commandColor,
       commandBorderColor: commandBorderColor ?? this.commandBorderColor,
       commandTextStyle: commandTextStyle ?? this.commandTextStyle,

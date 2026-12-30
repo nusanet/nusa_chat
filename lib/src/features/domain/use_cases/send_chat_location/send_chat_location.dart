@@ -15,7 +15,7 @@ class SendChatLocation implements UseCase<String?, ParamsSendChatLocation> {
 
   @override
   Future<Either<Failure, String?>> call(ParamsSendChatLocation params) async {
-    return await repository.sendLocation(params.session, params.location);
+    return await repository.sendLocation(params.session, params.location, replyToId: params.replyToId);
   }
 }
 
@@ -23,13 +23,16 @@ class ParamsSendChatLocation extends Equatable {
   final ChatSession session;
   final ChatLocation location;
 
-  const ParamsSendChatLocation({required this.session, required this.location});
+  /// `message_id` of the message this replies to.
+  final String? replyToId;
+
+  const ParamsSendChatLocation({required this.session, required this.location, this.replyToId});
 
   @override
-  List<Object?> get props => [session, location];
+  List<Object?> get props => [session, location, replyToId];
 
   @override
   String toString() {
-    return 'ParamsSendChatLocation{session: $session, location: $location}';
+    return 'ParamsSendChatLocation{session: $session, location: $location, replyToId: $replyToId}';
   }
 }

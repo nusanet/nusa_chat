@@ -16,6 +16,7 @@ SendMessageBody _$SendMessageBodyFromJson(Map<String, dynamic> json) => SendMess
   longitude: (json['longitude'] as num?)?.toDouble(),
   buttonId: json['button_id'] as String?,
   buttonTitle: json['button_title'] as String?,
+  contextMessageId: json['context_message_id'] as String?,
 );
 
 Map<String, dynamic> _$SendMessageBodyToJson(SendMessageBody instance) => <String, dynamic>{
@@ -28,4 +29,5 @@ Map<String, dynamic> _$SendMessageBodyToJson(SendMessageBody instance) => <Strin
   'longitude': ?instance.longitude,
   'button_id': ?instance.buttonId,
   'button_title': ?instance.buttonTitle,
+  'context_message_id': ?instance.contextMessageId,
 };

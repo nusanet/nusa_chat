@@ -1507,14 +1507,24 @@ class MockChatRepository extends _i1.Mock implements _i24.ChatRepository {
           as _i15.Stream<_i30.ChatSocketEvent>);
 
   @override
-  _i15.Future<_i14.Either<_i25.Failure, String?>> sendText(_i26.ChatSession? session, String? text) =>
+  _i15.Future<_i14.Either<_i25.Failure, String?>> sendText(
+    _i26.ChatSession? session,
+    String? text, {
+    String? replyToId,
+  }) =>
       (super.noSuchMethod(
-            Invocation.method(#sendText, [session, text]),
+            Invocation.method(#sendText, [session, text], {#replyToId: replyToId}),
             returnValue: _i15.Future<_i14.Either<_i25.Failure, String?>>.value(
-              _FakeEither_12<_i25.Failure, String?>(this, Invocation.method(#sendText, [session, text])),
+              _FakeEither_12<_i25.Failure, String?>(
+                this,
+                Invocation.method(#sendText, [session, text], {#replyToId: replyToId}),
+              ),
             ),
             returnValueForMissingStub: _i15.Future<_i14.Either<_i25.Failure, String?>>.value(
-              _FakeEither_12<_i25.Failure, String?>(this, Invocation.method(#sendText, [session, text])),
+              _FakeEither_12<_i25.Failure, String?>(
+                this,
+                Invocation.method(#sendText, [session, text], {#replyToId: replyToId}),
+              ),
             ),
           )
           as _i15.Future<_i14.Either<_i25.Failure, String?>>);
@@ -1546,19 +1556,20 @@ class MockChatRepository extends _i1.Mock implements _i24.ChatRepository {
     _i26.ChatSession? session,
     _i31.UploadedMedia? media, {
     String? caption = '',
+    String? replyToId,
   }) =>
       (super.noSuchMethod(
-            Invocation.method(#sendMedia, [session, media], {#caption: caption}),
+            Invocation.method(#sendMedia, [session, media], {#caption: caption, #replyToId: replyToId}),
             returnValue: _i15.Future<_i14.Either<_i25.Failure, String?>>.value(
               _FakeEither_12<_i25.Failure, String?>(
                 this,
-                Invocation.method(#sendMedia, [session, media], {#caption: caption}),
+                Invocation.method(#sendMedia, [session, media], {#caption: caption, #replyToId: replyToId}),
               ),
             ),
             returnValueForMissingStub: _i15.Future<_i14.Either<_i25.Failure, String?>>.value(
               _FakeEither_12<_i25.Failure, String?>(
                 this,
-                Invocation.method(#sendMedia, [session, media], {#caption: caption}),
+                Invocation.method(#sendMedia, [session, media], {#caption: caption, #replyToId: replyToId}),
               ),
             ),
           )
@@ -1567,15 +1578,22 @@ class MockChatRepository extends _i1.Mock implements _i24.ChatRepository {
   @override
   _i15.Future<_i14.Either<_i25.Failure, String?>> sendLocation(
     _i26.ChatSession? session,
-    _i27.ChatLocation? location,
-  ) =>
+    _i27.ChatLocation? location, {
+    String? replyToId,
+  }) =>
       (super.noSuchMethod(
-            Invocation.method(#sendLocation, [session, location]),
+            Invocation.method(#sendLocation, [session, location], {#replyToId: replyToId}),
             returnValue: _i15.Future<_i14.Either<_i25.Failure, String?>>.value(
-              _FakeEither_12<_i25.Failure, String?>(this, Invocation.method(#sendLocation, [session, location])),
+              _FakeEither_12<_i25.Failure, String?>(
+                this,
+                Invocation.method(#sendLocation, [session, location], {#replyToId: replyToId}),
+              ),
             ),
             returnValueForMissingStub: _i15.Future<_i14.Either<_i25.Failure, String?>>.value(
-              _FakeEither_12<_i25.Failure, String?>(this, Invocation.method(#sendLocation, [session, location])),
+              _FakeEither_12<_i25.Failure, String?>(
+                this,
+                Invocation.method(#sendLocation, [session, location], {#replyToId: replyToId}),
+              ),
             ),
           )
           as _i15.Future<_i14.Either<_i25.Failure, String?>>);

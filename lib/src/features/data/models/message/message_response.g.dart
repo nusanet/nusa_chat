@@ -15,6 +15,7 @@ MessageResponse _$MessageResponseFromJson(Map<String, dynamic> json) => MessageR
   body: json['body'] as String?,
   mediaUrl: json['media_url'] as String?,
   status: json['status'] as String?,
+  replyTo: json['reply_to'] == null ? null : ReplyToResponse.fromJson(json['reply_to'] as Map<String, dynamic>),
   createdAt: json['created_at'] as String?,
 );
 
@@ -27,5 +28,6 @@ Map<String, dynamic> _$MessageResponseToJson(MessageResponse instance) => <Strin
   'body': instance.body,
   'media_url': instance.mediaUrl,
   'status': instance.status,
+  'reply_to': instance.replyTo?.toJson(),
   'created_at': instance.createdAt,
 };

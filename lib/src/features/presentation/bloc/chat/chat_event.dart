@@ -34,14 +34,17 @@ class ChatCommandsReceived extends ChatEvent {
 class ChatTextSubmitted extends ChatEvent {
   final String text;
 
-  const ChatTextSubmitted({required this.text});
+  /// The message this replies to.
+  final ChatReply? replyTo;
+
+  const ChatTextSubmitted({required this.text, this.replyTo});
 
   @override
-  List<Object?> get props => [text];
+  List<Object?> get props => [text, replyTo];
 
   @override
   String toString() {
-    return 'ChatTextSubmitted{text: $text}';
+    return 'ChatTextSubmitted{text: $text, replyTo: $replyTo}';
   }
 }
 
@@ -49,14 +52,17 @@ class ChatTextSubmitted extends ChatEvent {
 class ChatAttachmentsSubmitted extends ChatEvent {
   final List<ChatAttachment> attachments;
 
-  const ChatAttachmentsSubmitted({required this.attachments});
+  /// The message this replies to, quoted by the first file only.
+  final ChatReply? replyTo;
+
+  const ChatAttachmentsSubmitted({required this.attachments, this.replyTo});
 
   @override
-  List<Object?> get props => [attachments];
+  List<Object?> get props => [attachments, replyTo];
 
   @override
   String toString() {
-    return 'ChatAttachmentsSubmitted{attachments: $attachments}';
+    return 'ChatAttachmentsSubmitted{attachments: $attachments, replyTo: $replyTo}';
   }
 }
 
@@ -96,14 +102,17 @@ class ChatMessagesSubmitted extends ChatEvent {
 class ChatLocationSubmitted extends ChatEvent {
   final ChatLocation location;
 
-  const ChatLocationSubmitted({required this.location});
+  /// The message this replies to.
+  final ChatReply? replyTo;
+
+  const ChatLocationSubmitted({required this.location, this.replyTo});
 
   @override
-  List<Object?> get props => [location];
+  List<Object?> get props => [location, replyTo];
 
   @override
   String toString() {
-    return 'ChatLocationSubmitted{location: $location}';
+    return 'ChatLocationSubmitted{location: $location, replyTo: $replyTo}';
   }
 }
 

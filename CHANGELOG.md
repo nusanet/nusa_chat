@@ -1,3 +1,19 @@
+## 0.6.6
+
+* Reply to a message: swipe it to the right, or long-press it and pick "Balas". The message waits above the composer and
+  is quoted by the next text, photo, video, document, voice note or location. Of several photos sent at once, the first
+  carries the quote.
+* On the web, an arrow in the corner of the message under the mouse opens a menu with "Balas" and "Salin"
+  (`NusaChatMessageMenu`). Swiping works there with two fingers on a trackpad (not in Firefox) or by dragging with the
+  mouse; dragging over the text itself still selects it.
+* Replies from the agent and in the history show the message they quote. Tapping the quote scrolls to that message when
+  it is loaded.
+* Quoting needs a bridge that knows `context_message_id` and `reply_to`; an older one sends the message without its
+  quote. `NusaChatPage(replies: false)` turns replying off.
+* `ChatMessage.replyTo`, `NusaChatMessageData.onReply` and `onQuoteTap`, and the `NusaChatQuote`, `NusaChatReplyBar` and
+  `NusaChatSwipeToReply` widgets keep replies in custom builders. Restyle quotes with the `myQuote*`, `agentQuote*` and
+  `quotedHighlightColor` fields of `NusaChatTheme`.
+
 ## 0.6.5
 
 * Agent messages show the name of who sent them (the bridge's `sender_name`), and show it again when the sender

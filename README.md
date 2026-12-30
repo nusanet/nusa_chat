@@ -12,6 +12,7 @@ Bridge over REST and WebSocket.
 - Documents (PDF, Word, Excel), current location and voice notes.
 - Emoji panel with categories, search (Indonesian and English) and recently used emoji.
 - Links in messages open with a tap.
+- Reply to a message with a quote: swipe it to the right or long-press it; on the web, use the arrow in its corner.
 - Long-press a message to copy its text; on the web, select the text instead.
 - Day dividers and a floating date while scrolling; full-screen photo viewer with pinch and double-tap zoom.
 - Restyle with `NusaChatTheme` / `NusaChatStrings`, or replace parts with builders.
@@ -95,6 +96,17 @@ NusaChatPage(
   commandSuggestionsBuilder: (context, commands, onSelected) => MyCommandList(commands, onTap: onSelected),
 )
 ```
+
+### Replies
+
+Swiping a message to the right, or "Balas" in its long-press menu, puts it above the composer; the next text, file or
+location sent quotes it. On the web an arrow in the corner of the message under the mouse opens the same menu, and the
+swipe also works with two fingers on a trackpad (not in Firefox) or by dragging with the mouse; dragging over the text
+itself selects it. The visitor can reply to the agent's messages and their own, once the server has saved them. Tapping
+a quote scrolls to its message when that is loaded; a message from an older conversation is only shown in the quote.
+
+The message is sent with `context_message_id`, and quotes come back as `reply_to`. A bridge that does not know them yet
+sends the message without its quote; turn replying off for it with `NusaChatPage(..., replies: false)`.
 
 ### Active session in your own views
 
@@ -271,7 +283,8 @@ its CORS preflight for the REST calls.
 | Back button | `leading:` (replace) or `onBack:` (behaviour) |
 | Whole app bar | `appBarBuilder: (context, data) => AppBar(...)` — `data` has title, connection, onBack |
 | Message row | `messageBuilder: (context, data, defaultWidget) => …` |
-| Bubble only | `bubbleBuilder: (context, data) => …` (wire `data.onLongPress` to keep copy, and show the text with `NusaChatMessageText` and `data.onLinkTap` to keep links) |
+| Bubble only | `bubbleBuilder: (context, data) => …` (wire `data.onLongPress` to keep reply and copy, or show a `NusaChatMessageMenu` on the web, show the text with `NusaChatMessageText` and `data.onLinkTap` to keep links, and `data.message.replyTo` with `NusaChatQuote` and `data.onQuoteTap` to keep quotes) |
+| Quote look | `theme: NusaChatTheme.fallback().copyWith(myQuoteColor: …, myQuoteNameStyle: …, myQuoteTextStyle: …, agentQuoteColor: …, agentQuoteNameStyle: …, agentQuoteTextStyle: …, quotedHighlightColor: …)` — the `agentQuote*` ones also style the bar above the composer |
 | Link look | `theme: NusaChatTheme.fallback().copyWith(myLinkStyle: …, agentLinkStyle: …)` |
 | Agent avatar | `agentAvatarBuilder: (context) => NusaChatAvatar(child: Image.asset(...))` |
 | Composer | `inputBarBuilder: (context, composer) => …` (`controller`, `focusNode`, `send`, `canSend`) |
@@ -281,7 +294,7 @@ its CORS preflight for the REST calls.
 | Notices (e.g. rate limited, "Pesan disalin") | `onNotice: (context, message) => …` replaces the snackbar entirely |
 
 Every default widget (`NusaChatAppBar`, `NusaChatBubble`, `NusaChatMessageRow`, `NusaChatAvatar`,
-`NusaChatInputBar`, `NusaChatSendButton`, `NusaChatIconButton`) is exported, so custom builders can reuse them.
+`NusaChatInputBar`, `NusaChatSendButton`, `NusaChatIconButton`, `NusaChatQuote`) is exported, so custom builders can reuse them.
 They read colours from `NusaChatThemeScope.of(context)`.
 
 ## Behaviour

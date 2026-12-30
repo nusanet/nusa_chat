@@ -45,4 +45,6 @@ class BaseIcons {
   static const crop = '$_path/crop.svg';
   static const pencil = '$_path/pencil.svg';
   static const undo = '$_path/arrow-back-up.svg';
+  static const reply = undo;
+  static const chevronDown = '$_path/chevron-down.svg';
 }

@@ -26,7 +26,12 @@ class SendChatMedia implements UseCase<SentChatMedia, ParamsSendChatMedia> {
     }
 
     final media = uploaded;
-    final result = await repository.sendMedia(params.session, media, caption: params.attachment.caption);
+    final result = await repository.sendMedia(
+      params.session,
+      media,
+      caption: params.attachment.caption,
+      replyToId: params.replyToId,
+    );
     return result.map((messageId) => SentChatMedia(media: media, messageId: messageId));
   }
 }
@@ -48,6 +53,9 @@ class ParamsSendChatMedia extends Equatable {
   /// Set on a retry whose upload already succeeded.
   final UploadedMedia? uploaded;
 
+  /// `message_id` of the message this replies to.
+  final String? replyToId;
+
   /// Upload progress, 0–1.
   final void Function(double progress)? onProgress;
 
@@ -58,15 +66,16 @@ class ParamsSendChatMedia extends Equatable {
     required this.session,
     required this.attachment,
     this.uploaded,
+    this.replyToId,
     this.onProgress,
     this.onUploaded,
   });
 
   @override
-  List<Object?> get props => [session, attachment, uploaded];
+  List<Object?> get props => [session, attachment, uploaded, replyToId];
 
   @override
   String toString() {
-    return 'ParamsSendChatMedia{session: $session, attachment: $attachment, uploaded: $uploaded}';
+    return 'ParamsSendChatMedia{session: $session, attachment: $attachment, uploaded: $uploaded, replyToId: $replyToId}';
   }
 }

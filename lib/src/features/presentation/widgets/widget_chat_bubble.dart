@@ -13,8 +13,12 @@ import 'package:nusa_chat/src/features/presentation/widgets/widget_svg_icon.dart
 ///
 /// With [media] the bubble takes its full
 /// width, the media sits 4px from the edge and [text] becomes its caption.
+/// A [quote] sits at the top, also 4px from the edge.
 class NusaChatBubble extends StatelessWidget {
   final String text;
+
+  /// The message this one replies to, e.g. a `NusaChatQuote`.
+  final Widget? quote;
 
   /// An image, document card, voice note or location shown above [text].
   final Widget? media;
@@ -37,10 +41,15 @@ class NusaChatBubble extends StatelessWidget {
   /// Lets [text] be selected, as on any web page.
   final bool selectable;
 
+  /// Shown over the top-right corner while a mouse is over the bubble, e.g. a
+  /// `NusaChatMessageMenu`.
+  final Widget? menu;
+
   const NusaChatBubble({
     super.key,
     required this.text,
     required this.time,
+    this.quote,
     this.media,
     this.isMine = false,
     this.status,
@@ -48,6 +57,7 @@ class NusaChatBubble extends StatelessWidget {
     this.onLongPress,
     this.onLinkTap,
     this.selectable = false,
+    this.menu,
   });
 
   @override
@@ -80,7 +90,7 @@ class NusaChatBubble extends StatelessWidget {
     );
 
     final Widget content;
-    if (media == null) {
+    if (media == null && quote == null) {
       content = Padding(
         padding: const EdgeInsets.fromLTRB(BaseSpacing.md, BaseSpacing.md, BaseSpacing.md, BaseSpacing.sm),
         child: Column(
@@ -94,37 +104,38 @@ class NusaChatBubble extends StatelessWidget {
         ),
       );
     } else {
-      content = SizedBox(
-        width: theme.bubbleMaxWidth,
-        child: Padding(
-          padding: const EdgeInsets.all(BaseSpacing.xs),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              media!,
-              Padding(
-                padding: EdgeInsets.fromLTRB(
-                  BaseSpacing.sm,
-                  hasText ? BaseSpacing.sm : BaseSpacing.xs,
-                  BaseSpacing.sm,
-                  BaseSpacing.xs,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    if (hasText) ...[
-                      Align(alignment: Alignment.centerLeft, child: messageText),
-                      const SizedBox(height: BaseSpacing.xs),
-                    ],
-                    meta,
-                  ],
-                ),
+      final column = Padding(
+        padding: const EdgeInsets.all(BaseSpacing.xs),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ?quote,
+            if (quote != null && media != null) const SizedBox(height: BaseSpacing.xs),
+            ?media,
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                BaseSpacing.sm,
+                hasText ? BaseSpacing.sm : BaseSpacing.xs,
+                BaseSpacing.sm,
+                BaseSpacing.xs,
               ),
-            ],
-          ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  if (hasText) ...[
+                    Align(alignment: Alignment.centerLeft, child: messageText),
+                    const SizedBox(height: BaseSpacing.xs),
+                  ],
+                  meta,
+                ],
+              ),
+            ),
+          ],
         ),
       );
+      // Without media the bubble is as wide as the longest of quote and text.
+      content = media == null ? IntrinsicWidth(child: column) : SizedBox(width: theme.bubbleMaxWidth, child: column);
     }
 
     final bubble = Container(
@@ -143,11 +154,57 @@ class NusaChatBubble extends StatelessWidget {
       child: content,
     );
 
+    final Widget tappable = onTap == null && onLongPress == null
+        ? bubble
+        : GestureDetector(onTap: onTap, onLongPress: onLongPress, child: bubble);
     return Align(
       alignment: isMine ? Alignment.centerRight : Alignment.centerLeft,
-      child: onTap == null && onLongPress == null
-          ? bubble
-          : GestureDetector(onTap: onTap, onLongPress: onLongPress, child: bubble),
+      child: menu == null ? tappable : _MenuOnHover(menu: menu!, child: tappable),
+    );
+  }
+}
+
+/// [child] with [menu] over its top-right corner, shown while a mouse is over
+/// it or the menu has the keyboard focus.
+class _MenuOnHover extends StatefulWidget {
+  final Widget menu;
+  final Widget child;
+
+  const _MenuOnHover({required this.menu, required this.child});
+
+  @override
+  State<_MenuOnHover> createState() => _MenuOnHoverState();
+}
+
+class _MenuOnHoverState extends State<_MenuOnHover> {
+  bool _hovered = false;
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final visible = _hovered || _focused;
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: Stack(
+        children: [
+          widget.child,
+          Positioned(
+            top: BaseSpacing.xs,
+            right: BaseSpacing.xs,
+            child: Focus(
+              canRequestFocus: false,
+              skipTraversal: true,
+              onFocusChange: (focused) => setState(() => _focused = focused),
+              // Never tapped while it cannot be seen, e.g. on a touch screen.
+              child: IgnorePointer(
+                ignoring: !visible,
+                child: Opacity(opacity: visible ? 1 : 0, child: widget.menu),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -10,6 +10,8 @@ part 'send_message_body.g.dart';
 /// - media: `{"type": "message", "message_type": "image", "media_id": "...", "caption": "..."}`
 /// - location: `{"type": "location", "latitude": -6.2, "longitude": 106.8}`
 /// - button tap: `{"type": "button_reply", "button_id": "...", "button_title": "..."}`
+///
+/// Text, media and location take a `context_message_id`: the message replied to.
 @JsonSerializable(includeIfNull: false)
 class SendMessageBody extends Equatable {
   @JsonKey(name: 'type')
@@ -30,6 +32,8 @@ class SendMessageBody extends Equatable {
   final String? buttonId;
   @JsonKey(name: 'button_title')
   final String? buttonTitle;
+  @JsonKey(name: 'context_message_id')
+  final String? contextMessageId;
 
   const SendMessageBody({
     this.type = 'message',
@@ -41,18 +45,23 @@ class SendMessageBody extends Equatable {
     this.longitude,
     this.buttonId,
     this.buttonTitle,
+    this.contextMessageId,
   });
 
   /// A media message; the file was uploaded first and got [mediaId].
-  const SendMessageBody.media({required String this.messageType, required String this.mediaId, this.caption})
-    : type = 'message',
-      body = null,
-      latitude = null,
-      longitude = null,
-      buttonId = null,
-      buttonTitle = null;
+  const SendMessageBody.media({
+    required String this.messageType,
+    required String this.mediaId,
+    this.caption,
+    this.contextMessageId,
+  }) : type = 'message',
+       body = null,
+       latitude = null,
+       longitude = null,
+       buttonId = null,
+       buttonTitle = null;
 
-  const SendMessageBody.location({required double this.latitude, required double this.longitude})
+  const SendMessageBody.location({required double this.latitude, required double this.longitude, this.contextMessageId})
     : type = 'location',
       body = null,
       messageType = null,
@@ -68,17 +77,29 @@ class SendMessageBody extends Equatable {
       mediaId = null,
       caption = null,
       latitude = null,
-      longitude = null;
+      longitude = null,
+      contextMessageId = null;
 
   factory SendMessageBody.fromJson(Map<String, dynamic> json) => _$SendMessageBodyFromJson(json);
 
   Map<String, dynamic> toJson() => _$SendMessageBodyToJson(this);
 
   @override
-  List<Object?> get props => [type, body, messageType, mediaId, caption, latitude, longitude, buttonId, buttonTitle];
+  List<Object?> get props => [
+    type,
+    body,
+    messageType,
+    mediaId,
+    caption,
+    latitude,
+    longitude,
+    buttonId,
+    buttonTitle,
+    contextMessageId,
+  ];
 
   @override
   String toString() {
-    return 'SendMessageBody{type: $type, body: $body, messageType: $messageType, mediaId: $mediaId, caption: $caption, latitude: $latitude, longitude: $longitude, buttonId: $buttonId, buttonTitle: $buttonTitle}';
+    return 'SendMessageBody{type: $type, body: $body, messageType: $messageType, mediaId: $mediaId, caption: $caption, latitude: $latitude, longitude: $longitude, buttonId: $buttonId, buttonTitle: $buttonTitle, contextMessageId: $contextMessageId}';
   }
 }

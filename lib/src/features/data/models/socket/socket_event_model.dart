@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:nusa_chat/src/features/data/models/message/chat_button_json.dart';
+import 'package:nusa_chat/src/features/data/models/message/reply_to_response.dart';
 import 'package:nusa_chat/src/features/domain/entities/chat_message.dart';
 import 'package:nusa_chat/src/features/domain/entities/chat_socket_event.dart';
 
@@ -27,6 +28,10 @@ sealed class SocketEventModel extends Equatable {
           buttons: chatButtonsFromJson(json['buttons']),
           from: json['from'] as String?,
           senderName: json['sender_name'] as String?,
+          replyTo: switch (json['reply_to']) {
+            final Map<String, dynamic> replyTo => ReplyToResponse.fromJson(replyTo),
+            _ => null,
+          },
           createdAt: json['created_at'] as String?,
         );
       default:
@@ -63,7 +68,7 @@ class SocketErrorModel extends SocketEventModel {
   List<Object?> get props => [error];
 }
 
-/// `{type: "message", from: "agent", sender_name, message_type, body(+buttons) | media_url+caption(+filename), message_id}`.
+/// `{type: "message", from: "agent", sender_name, message_type, body(+buttons) | media_url+caption(+filename), message_id, reply_to}`.
 /// The agent's `media_url` is a direct link (docs/13-media-support.md § Temuan penting).
 class SocketAgentMessageModel extends SocketEventModel {
   final String? messageId;
@@ -75,6 +80,7 @@ class SocketAgentMessageModel extends SocketEventModel {
   final List<ChatButton> buttons;
   final String? from;
   final String? senderName;
+  final ReplyToResponse? replyTo;
   final String? createdAt;
 
   const SocketAgentMessageModel({
@@ -87,6 +93,7 @@ class SocketAgentMessageModel extends SocketEventModel {
     this.buttons = const [],
     this.from,
     this.senderName,
+    this.replyTo,
     this.createdAt,
   });
 
@@ -101,6 +108,7 @@ class SocketAgentMessageModel extends SocketEventModel {
         type: type,
         media: mediaUrl == null || mediaUrl!.isEmpty ? null : ChatMedia(url: mediaUrl, fileName: filename),
         buttons: buttons,
+        replyTo: replyTo?.toEntity(),
         isMine: false,
         senderName: senderName,
         // The agent push carries no timestamp; it is shown as "now".
@@ -121,6 +129,7 @@ class SocketAgentMessageModel extends SocketEventModel {
     buttons,
     from,
     senderName,
+    replyTo,
     createdAt,
   ];
 }

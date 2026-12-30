@@ -4,6 +4,7 @@ import 'package:equatable/equatable.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:nusa_chat/src/core/util/date_helper.dart';
 import 'package:nusa_chat/src/features/data/models/message/chat_button_json.dart';
+import 'package:nusa_chat/src/features/data/models/message/reply_to_response.dart';
 import 'package:nusa_chat/src/features/domain/entities/chat_message.dart';
 
 part 'message_response.g.dart';
@@ -15,7 +16,7 @@ part 'message_response.g.dart';
 /// caption; document → JSON `{caption, filename}`; interactive → JSON
 /// `{text, buttons}` from the agent, `{id, title}` for the visitor's tap
 /// (docs/04-api.md, docs/03-database.md).
-@JsonSerializable()
+@JsonSerializable(explicitToJson: true)
 class MessageResponse extends Equatable {
   @JsonKey(name: 'message_id')
   final String? messageId;
@@ -33,6 +34,10 @@ class MessageResponse extends Equatable {
   final String? mediaUrl;
   @JsonKey(name: 'status')
   final String? status;
+
+  /// The quoted message; null when this one is not a reply.
+  @JsonKey(name: 'reply_to')
+  final ReplyToResponse? replyTo;
   @JsonKey(name: 'created_at')
   final String? createdAt;
 
@@ -45,6 +50,7 @@ class MessageResponse extends Equatable {
     this.body,
     this.mediaUrl,
     this.status,
+    this.replyTo,
     this.createdAt,
   });
 
@@ -111,6 +117,7 @@ class MessageResponse extends Equatable {
       location: location,
       buttons: buttons,
       buttonReply: buttonReply,
+      replyTo: replyTo?.toEntity(),
       isMine: isMine,
       senderName: senderName,
       createdAt: DateHelper.tryParseServerDate(createdAt) ?? DateTime.now(),
@@ -138,11 +145,12 @@ class MessageResponse extends Equatable {
     body,
     mediaUrl,
     status,
+    replyTo,
     createdAt,
   ];
 
   @override
   String toString() {
-    return 'MessageResponse{messageId: $messageId, conversationId: $conversationId, direction: $direction, senderName: $senderName, type: $type, body: $body, mediaUrl: $mediaUrl, status: $status, createdAt: $createdAt}';
+    return 'MessageResponse{messageId: $messageId, conversationId: $conversationId, direction: $direction, senderName: $senderName, type: $type, body: $body, mediaUrl: $mediaUrl, status: $status, replyTo: $replyTo, createdAt: $createdAt}';
   }
 }
