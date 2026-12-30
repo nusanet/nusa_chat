@@ -38,6 +38,8 @@ export 'src/features/presentation/widgets/widget_chat_media.dart';
 export 'src/features/presentation/widgets/widget_chat_message.dart';
 export 'src/features/presentation/widgets/widget_chat_message_actions.dart';
 export 'src/features/presentation/widgets/widget_chat_message_text.dart';
+export 'src/features/presentation/widgets/widget_chat_quote.dart';
 export 'src/features/presentation/widgets/widget_chat_send_button.dart';
 export 'src/features/presentation/widgets/widget_chat_status_view.dart';
+export 'src/features/presentation/widgets/widget_chat_swipe_to_reply.dart';
 export 'src/features/presentation/widgets/widget_svg_icon.dart';

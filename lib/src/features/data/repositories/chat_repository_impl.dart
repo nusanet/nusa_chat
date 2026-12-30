@@ -195,25 +195,34 @@ class ChatRepositoryImpl implements ChatRepository {
   }
 
   @override
-  Future<Either<Failure, String?>> sendText(ChatSession session, String text) {
-    return _send(session, SendMessageBody(body: text));
+  Future<Either<Failure, String?>> sendText(ChatSession session, String text, {String? replyToId}) {
+    return _send(session, SendMessageBody(body: text, contextMessageId: replyToId));
   }
 
   @override
-  Future<Either<Failure, String?>> sendMedia(ChatSession session, UploadedMedia media, {String caption = ''}) {
+  Future<Either<Failure, String?>> sendMedia(
+    ChatSession session,
+    UploadedMedia media, {
+    String caption = '',
+    String? replyToId,
+  }) {
     return _send(
       session,
       SendMessageBody.media(
         messageType: media.messageType,
         mediaId: media.mediaId,
         caption: caption.isEmpty ? null : caption,
+        contextMessageId: replyToId,
       ),
     );
   }
 
   @override
-  Future<Either<Failure, String?>> sendLocation(ChatSession session, ChatLocation location) {
-    return _send(session, SendMessageBody.location(latitude: location.latitude, longitude: location.longitude));
+  Future<Either<Failure, String?>> sendLocation(ChatSession session, ChatLocation location, {String? replyToId}) {
+    return _send(
+      session,
+      SendMessageBody.location(latitude: location.latitude, longitude: location.longitude, contextMessageId: replyToId),
+    );
   }
 
   @override

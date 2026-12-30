@@ -176,6 +176,7 @@ class _ConversationThreadPageState extends State<ConversationThreadPage> {
 
   Widget _buildMessage(ChatMessage message) {
     final media = _buildMedia(message);
+    final replyTo = message.replyTo;
     return NusaChatMessageRow(
       key: ValueKey(message.localId),
       isMine: message.isMine,
@@ -183,6 +184,7 @@ class _ConversationThreadPageState extends State<ConversationThreadPage> {
       avatar: const NusaChatAvatar(),
       bubble: NusaChatBubble(
         text: media == null ? _strings.displayText(message) : message.text,
+        quote: replyTo == null ? null : NusaChatQuote(reply: replyTo, strings: _strings, inMyBubble: message.isMine),
         media: media,
         time: _formatTime(message.createdAt),
         isMine: message.isMine,

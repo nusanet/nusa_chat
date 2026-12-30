@@ -132,6 +132,55 @@ class ChatButton extends Equatable {
   String toString() => 'ChatButton{id: $id, title: $title}';
 }
 
+/// The message another one replies to, as shown in its quote. Complete on its
+/// own: the original may be in an older conversation that is not loaded.
+class ChatReply extends Equatable {
+  /// Server id of the original message.
+  final String messageId;
+
+  /// The original is the visitor's own message.
+  final bool isMine;
+
+  /// Who sent the original, like [ChatMessage.senderName].
+  final String? senderName;
+  final ChatMessageType type;
+
+  /// The original's text, caption or file name (the server cuts it at 150
+  /// characters); empty when it has none, e.g. a photo without a caption.
+  final String text;
+
+  const ChatReply({
+    required this.messageId,
+    required this.isMine,
+    this.senderName,
+    this.type = ChatMessageType.text,
+    this.text = '',
+  });
+
+  /// The quote of [message], or null when it cannot be replied to: the server
+  /// has not saved it (yet), so there is no id to refer to.
+  static ChatReply? of(ChatMessage message) {
+    final id = message.id;
+    if (id == null || id.isEmpty || message.status != ChatMessageStatus.sent) return null;
+    final text = message.text.trim();
+    return ChatReply(
+      messageId: id,
+      isMine: message.isMine,
+      senderName: message.senderName,
+      type: message.type,
+      text: text.isEmpty && message.type == ChatMessageType.document ? message.media?.fileName ?? '' : text,
+    );
+  }
+
+  @override
+  List<Object?> get props => [messageId, isMine, senderName, type, text];
+
+  @override
+  String toString() {
+    return 'ChatReply{messageId: $messageId, isMine: $isMine, senderName: $senderName, type: $type, text: $text}';
+  }
+}
+
 /// One message in the conversation, from the visitor ([isMine]) or the agent.
 class ChatMessage extends Equatable {
   /// Server `message_id`; null until the message is acknowledged.
@@ -160,6 +209,9 @@ class ChatMessage extends Equatable {
   /// The button the visitor tapped, on the message that answers [buttons].
   final ChatButton? buttonReply;
 
+  /// The message this one replies to; null when it is not a reply.
+  final ChatReply? replyTo;
+
   /// 0–1 while the file of a pending message is uploading; null otherwise.
   final double? uploadProgress;
   final bool isMine;
@@ -185,6 +237,7 @@ class ChatMessage extends Equatable {
     this.location,
     this.buttons = const [],
     this.buttonReply,
+    this.replyTo,
     this.uploadProgress,
     required this.isMine,
     this.senderName,
@@ -219,6 +272,7 @@ class ChatMessage extends Equatable {
       location: location,
       buttons: buttons,
       buttonReply: buttonReply,
+      replyTo: replyTo,
       uploadProgress: uploadProgress,
       isMine: isMine,
       senderName: senderName,
@@ -239,6 +293,7 @@ class ChatMessage extends Equatable {
     location,
     buttons,
     buttonReply,
+    replyTo,
     uploadProgress,
     isMine,
     senderName,
@@ -249,6 +304,6 @@ class ChatMessage extends Equatable {
 
   @override
   String toString() {
-    return 'ChatMessage{id: $id, localId: $localId, conversationId: $conversationId, text: $text, type: $type, media: $media, location: $location, buttons: $buttons, buttonReply: $buttonReply, uploadProgress: $uploadProgress, isMine: $isMine, senderName: $senderName, createdAt: $createdAt, status: $status, error: $error}';
+    return 'ChatMessage{id: $id, localId: $localId, conversationId: $conversationId, text: $text, type: $type, media: $media, location: $location, buttons: $buttons, buttonReply: $buttonReply, replyTo: $replyTo, uploadProgress: $uploadProgress, isMine: $isMine, senderName: $senderName, createdAt: $createdAt, status: $status, error: $error}';
   }
 }

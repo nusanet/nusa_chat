@@ -228,7 +228,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
   FutureOr<void> _onChatTextSubmitted(ChatTextSubmitted event, Emitter<ChatState> emit) async {
     final text = event.text.trim();
     if (text.isEmpty) return;
-    await _send(text, emit);
+    await _send(text, emit, replyTo: event.replyTo);
   }
 
   FutureOr<void> _onChatMessageRetried(ChatMessageRetried event, Emitter<ChatState> emit) async {
@@ -253,13 +253,14 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
           ),
           emit,
           uploaded: media.mediaId,
+          replyTo: failed.replyTo,
         );
       case ChatMessageType.location:
-        if (failed.location != null) await _sendLocation(failed.location!, emit);
+        if (failed.location != null) await _sendLocation(failed.location!, emit, replyTo: failed.replyTo);
       case ChatMessageType.interactive:
         if (failed.buttonReply != null) await _sendButtonReply(failed.buttonReply!, emit);
       case ChatMessageType.text || ChatMessageType.unknown:
-        await _send(failed.text, emit);
+        await _send(failed.text, emit, replyTo: failed.replyTo);
     }
   }
 
@@ -269,6 +270,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     ChatMedia? media,
     ChatLocation? location,
     ChatButton? buttonReply,
+    ChatReply? replyTo,
   }) {
     return ChatMessage(
       localId: 'local-${DateTime.now().microsecondsSinceEpoch}-${_localSequence++}',
@@ -277,14 +279,15 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       media: media,
       location: location,
       buttonReply: buttonReply,
+      replyTo: replyTo,
       isMine: true,
       createdAt: DateTime.now(),
       status: ChatMessageStatus.pending,
     );
   }
 
-  Future<void> _send(String text, Emitter<ChatState> emit) async {
-    final pending = _pending(ChatMessageType.text, text: text);
+  Future<void> _send(String text, Emitter<ChatState> emit, {ChatReply? replyTo}) async {
+    final pending = _pending(ChatMessageType.text, text: text, replyTo: replyTo);
     emit(state.copyWith(messages: [...state.messages, pending]));
 
     final session = _session;
@@ -293,15 +296,15 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       return;
     }
 
-    final result = await sendChatText(ParamsSendChatText(session: session, text: text));
+    final result = await sendChatText(ParamsSendChatText(session: session, text: text, replyToId: replyTo?.messageId));
     _onSent(emit, pending.localId, result.map((messageId) => messageId));
   }
 
   FutureOr<void> _onChatAttachmentsSubmitted(ChatAttachmentsSubmitted event, Emitter<ChatState> emit) async {
     // One by one, so the agent receives them in the order they were picked.
-    for (final attachment in event.attachments) {
+    for (final (index, attachment) in event.attachments.indexed) {
       if (isClosed) return;
-      await _sendAttachment(attachment, emit);
+      await _sendAttachment(attachment, emit, replyTo: index == 0 ? event.replyTo : null);
     }
   }
 
@@ -319,11 +322,17 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
   }
 
   /// [uploaded] is the `media_id` of a retry whose upload already succeeded.
-  Future<void> _sendAttachment(ChatAttachment attachment, Emitter<ChatState> emit, {String? uploaded}) async {
+  Future<void> _sendAttachment(
+    ChatAttachment attachment,
+    Emitter<ChatState> emit, {
+    String? uploaded,
+    ChatReply? replyTo,
+  }) async {
     final pending = _pending(
       attachment.type,
       text: attachment.caption,
       media: attachment.toMedia().copyWith(mediaId: uploaded),
+      replyTo: replyTo,
     );
     emit(
       state.copyWith(
@@ -346,6 +355,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
         session: session,
         attachment: attachment,
         uploaded: uploaded == null ? null : UploadedMedia(mediaId: uploaded, messageType: attachment.type.name),
+        replyToId: replyTo?.messageId,
         onProgress: (progress) {
           // Every 5% is plenty for a progress ring.
           if (progress - lastProgress < 0.05 && progress < 1) return;
@@ -376,11 +386,11 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
   }
 
   FutureOr<void> _onChatLocationSubmitted(ChatLocationSubmitted event, Emitter<ChatState> emit) async {
-    await _sendLocation(event.location, emit);
+    await _sendLocation(event.location, emit, replyTo: event.replyTo);
   }
 
-  Future<void> _sendLocation(ChatLocation location, Emitter<ChatState> emit) async {
-    final pending = _pending(ChatMessageType.location, location: location);
+  Future<void> _sendLocation(ChatLocation location, Emitter<ChatState> emit, {ChatReply? replyTo}) async {
+    final pending = _pending(ChatMessageType.location, location: location, replyTo: replyTo);
     emit(state.copyWith(messages: [...state.messages, pending]));
 
     final session = _session;
@@ -389,7 +399,9 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       return;
     }
 
-    final result = await sendChatLocation(ParamsSendChatLocation(session: session, location: location));
+    final result = await sendChatLocation(
+      ParamsSendChatLocation(session: session, location: location, replyToId: replyTo?.messageId),
+    );
     _onSent(emit, pending.localId, result);
   }
 

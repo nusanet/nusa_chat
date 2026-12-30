@@ -36,7 +36,9 @@ import 'package:nusa_chat/src/features/presentation/widgets/widget_chat_location
 import 'package:nusa_chat/src/features/presentation/widgets/widget_chat_media.dart';
 import 'package:nusa_chat/src/features/presentation/widgets/widget_chat_message.dart';
 import 'package:nusa_chat/src/features/presentation/widgets/widget_chat_message_actions.dart';
+import 'package:nusa_chat/src/features/presentation/widgets/widget_chat_quote.dart';
 import 'package:nusa_chat/src/features/presentation/widgets/widget_chat_status_view.dart';
+import 'package:nusa_chat/src/features/presentation/widgets/widget_chat_swipe_to_reply.dart';
 import 'package:nusa_chat/src/injection_container.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -139,8 +141,16 @@ class NusaChatMessageData {
   /// Resends a failed message; null otherwise.
   final VoidCallback? onRetry;
 
-  /// Shows the message actions (copy); null when there is no text to copy.
+  /// Shows the message actions (reply, copy); null when there are none.
   final VoidCallback? onLongPress;
+
+  /// Puts the message above the composer to reply to it; null when it cannot
+  /// be replied to: not saved by the server yet, or `NusaChatPage.replies` is off.
+  final VoidCallback? onReply;
+
+  /// Scrolls to the message [ChatMessage.replyTo] quotes; null when there is
+  /// none or it is not loaded, and on a failed message, where a tap resends.
+  final VoidCallback? onQuoteTap;
 
   /// Opens a link of the message; null on a failed one, where a tap resends.
   final ValueChanged<Uri>? onLinkTap;
@@ -156,6 +166,8 @@ class NusaChatMessageData {
     required this.showSender,
     this.onRetry,
     this.onLongPress,
+    this.onReply,
+    this.onQuoteTap,
     this.onLinkTap,
     this.onButtonTap,
   });
@@ -236,6 +248,12 @@ class NusaChatPage extends StatefulWidget {
   /// composer for the visitor to send.
   final bool commands;
 
+  /// Lets the visitor reply to a message: by swiping it to the right, from its
+  /// long-press menu, or on the web with the button beside it. Needs a bridge
+  /// that knows `context_message_id`; an older one sends the message without
+  /// its quote. Quotes in received messages show either way.
+  final bool replies;
+
   /// Every Enter sends, the phone keyboard's too: it shows a Send key in
   /// place of the new-line key. Off, only Enter on a physical keyboard sends
   /// (a computer, or a keyboard on a phone or tablet), and the phone keyboard
@@ -298,6 +316,7 @@ class NusaChatPage extends StatefulWidget {
     this.mediaService,
     this.emoji = true,
     this.commands = true,
+    this.replies = true,
     this.enterSends = false,
     this.commandSuggestionsBuilder,
     this.emojiStore,
@@ -365,6 +384,13 @@ class _NusaChatPageState extends State<NusaChatPage> with WidgetsBindingObserver
 
   /// Built message rows by local id, to find the one at the top on scroll.
   final _messageRows = <String, ({BuildContext context, DateTime date})>{};
+
+  /// The message the next one sent replies to; shown above the composer.
+  final _replyingTo = ValueNotifier<ChatReply?>(null);
+
+  /// Local id of the message a tapped quote scrolled to, for a moment.
+  final _highlighted = ValueNotifier<String?>(null);
+  Timer? _highlightTimer;
 
   /// The keyboard was asked for while the panel shows; the panel stays under
   /// it until it is up, so the chat doesn't jump.
@@ -439,6 +465,9 @@ class _NusaChatPageState extends State<NusaChatPage> with WidgetsBindingObserver
     _panelReveal.dispose();
     _floatingDate.dispose();
     _floatingDateTimer?.cancel();
+    _replyingTo.dispose();
+    _highlighted.dispose();
+    _highlightTimer?.cancel();
     _keyboardSettle?.cancel();
     _keyboardFallback?.cancel();
     _recorder?.dispose();
@@ -552,8 +581,65 @@ class _NusaChatPageState extends State<NusaChatPage> with WidgetsBindingObserver
   void _send() {
     final text = _controller.text.trim();
     if (text.isEmpty) return;
-    _bloc.add(ChatTextSubmitted(text: text));
+    _bloc.add(ChatTextSubmitted(text: text, replyTo: _takeReply()));
     _controller.clear();
+  }
+
+  /// Puts [reply] above the composer and opens the keyboard, unless a voice
+  /// note is recording: that then becomes the reply.
+  void _startReply(ChatReply reply) {
+    _replyingTo.value = reply;
+    if (_recordingElapsed.value == null) _focusNode.requestFocus();
+  }
+
+  /// The message being replied to, for the message about to be sent; the next
+  /// one is not a reply anymore.
+  ChatReply? _takeReply() {
+    final reply = _replyingTo.value;
+    _replyingTo.value = null;
+    return reply;
+  }
+
+  static ChatMessage? _loadedMessage(List<ChatMessage> messages, String id) {
+    for (final message in messages) {
+      if (message.id == id) return message;
+    }
+    return null;
+  }
+
+  /// The conversation's scroll position, from any of its built rows. The list
+  /// has no controller of its own, so it stays the page's primary scroll view.
+  ScrollPosition? get _listPosition {
+    final row = _messageRows.values.firstOrNull?.context;
+    return row == null || !row.mounted ? null : Scrollable.maybeOf(row)?.position;
+  }
+
+  /// Scrolls to the message with server id [id] and lights it up for a moment.
+  Future<void> _scrollToMessage(String id) async {
+    final localId = _loadedMessage(_bloc.state.messages, id)?.localId;
+    if (localId == null) return;
+
+    // Rows are only built near the screen. A quoted message is always further
+    // up, so go up a screen at a time until its row exists.
+    while (!_messageRows.containsKey(localId)) {
+      final position = _listPosition;
+      if (position == null || position.pixels >= position.maxScrollExtent) return;
+      position.jumpTo(math.min(position.pixels + position.viewportDimension, position.maxScrollExtent));
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
+    }
+
+    final row = _messageRows[localId]!.context;
+    if (!row.mounted) return;
+    _highlighted.value = localId;
+    _highlightTimer?.cancel();
+    _highlightTimer = Timer(const Duration(milliseconds: 1500), () => _highlighted.value = null);
+    await Scrollable.ensureVisible(
+      row,
+      alignment: 0.5,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOut,
+    );
   }
 
   /// Hides the keyboard and the emoji panel.
@@ -783,7 +869,7 @@ class _NusaChatPageState extends State<NusaChatPage> with WidgetsBindingObserver
       ),
     );
     if (toSend == null || toSend.isEmpty) return;
-    _bloc.add(ChatAttachmentsSubmitted(attachments: toSend));
+    _bloc.add(ChatAttachmentsSubmitted(attachments: toSend, replyTo: _takeReply()));
   }
 
   Future<void> _shareLocation() async {
@@ -794,7 +880,7 @@ class _NusaChatPageState extends State<NusaChatPage> with WidgetsBindingObserver
       onError: _onMediaError,
       googleMap: widget.attachments.googleMap,
     );
-    if (location != null) _bloc.add(ChatLocationSubmitted(location: location));
+    if (location != null) _bloc.add(ChatLocationSubmitted(location: location, replyTo: _takeReply()));
   }
 
   Future<void> _startRecording() async {
@@ -848,7 +934,7 @@ class _NusaChatPageState extends State<NusaChatPage> with WidgetsBindingObserver
       _onMediaError(const NusaChatMediaException(NusaChatMediaError.tooLarge, maxBytes: MediaHelper.maxAudioBytes));
       return;
     }
-    _bloc.add(ChatAttachmentsSubmitted(attachments: [voiceNote]));
+    _bloc.add(ChatAttachmentsSubmitted(attachments: [voiceNote], replyTo: _takeReply()));
   }
 
   Future<void> _open(Uri? uri) async {
@@ -1021,6 +1107,7 @@ class _NusaChatPageState extends State<NusaChatPage> with WidgetsBindingObserver
           message,
           showSender: !message.isMine && !sameSender,
           answered: message.isAnsweredBy(messages.skip(index + 1)),
+          quoteLoaded: message.replyTo != null && _loadedMessage(messages, message.replyTo!.messageId) != null,
         );
         return _TrackedRow(
           key: ValueKey(message.localId),
@@ -1035,10 +1122,10 @@ class _NusaChatPageState extends State<NusaChatPage> with WidgetsBindingObserver
                     children: [
                       Center(child: _buildDateChip(context, message.createdAt)),
                       const SizedBox(height: BaseSpacing.lg),
-                      row,
+                      _buildHighlight(context, message, row),
                     ],
                   )
-                : row,
+                : _buildHighlight(context, message, row),
           ),
         );
       },
@@ -1077,6 +1164,23 @@ class _NusaChatPageState extends State<NusaChatPage> with WidgetsBindingObserver
     );
   }
 
+  /// Lights up [row] while [message] is the one a tapped quote scrolled to.
+  Widget _buildHighlight(BuildContext context, ChatMessage message, Widget row) {
+    final color = _theme.quotedHighlightColor ?? _theme.primaryColor.withValues(alpha: 0.12);
+    return ValueListenableBuilder(
+      valueListenable: _highlighted,
+      builder: (context, highlighted, child) => AnimatedContainer(
+        duration: const Duration(milliseconds: 250),
+        decoration: BoxDecoration(
+          color: highlighted == message.localId ? color : color.withValues(alpha: 0),
+          borderRadius: BorderRadius.circular(_theme.bubbleRadius),
+        ),
+        child: child,
+      ),
+      child: row,
+    );
+  }
+
   Widget _buildDateChip(BuildContext context, DateTime date) {
     final label = widget.strings.dayLabel(date);
     return widget.dateBuilder?.call(context, date, label) ?? NusaChatDateChip(label: label);
@@ -1108,15 +1212,27 @@ class _NusaChatPageState extends State<NusaChatPage> with WidgetsBindingObserver
     _floatingDateTimer = Timer(const Duration(milliseconds: 1200), () => _floatingDate.value = null);
   }
 
-  Widget _buildMessage(BuildContext context, ChatMessage message, {required bool showSender, required bool answered}) {
+  Widget _buildMessage(
+    BuildContext context,
+    ChatMessage message, {
+    required bool showSender,
+    required bool answered,
+    required bool quoteLoaded,
+  }) {
     final failed = message.status == ChatMessageStatus.failed;
+    final asReply = _replyOf(message);
+    final onReply = asReply == null ? null : () => _startReply(asReply);
+    final replyTo = message.replyTo;
+    final actions = _messageActions(message);
     final data = NusaChatMessageData(
       message: message,
       displayText: widget.strings.displayText(message),
       time: DateHelper.formatTime(message.createdAt),
       showSender: showSender,
       onRetry: failed ? () => _bloc.add(ChatMessageRetried(localId: message.localId)) : null,
-      onLongPress: _copyableText(message) == null ? null : () => _showMessageActions(message),
+      onLongPress: actions.isEmpty ? null : () => _showMessageActions(message),
+      onReply: onReply,
+      onQuoteTap: replyTo == null || !quoteLoaded || failed ? null : () => _scrollToMessage(replyTo.messageId),
       onLinkTap: failed ? null : _open,
       onButtonTap: message.buttons.isEmpty || answered
           ? null
@@ -1128,6 +1244,14 @@ class _NusaChatPageState extends State<NusaChatPage> with WidgetsBindingObserver
         widget.bubbleBuilder?.call(context, data) ??
         NusaChatBubble(
           text: media == null ? data.displayText : message.text,
+          quote: replyTo == null
+              ? null
+              : NusaChatQuote(
+                  reply: replyTo,
+                  strings: widget.strings,
+                  inMyBubble: message.isMine,
+                  onTap: data.onQuoteTap,
+                ),
           media: media,
           time: data.time,
           isMine: message.isMine,
@@ -1136,8 +1260,16 @@ class _NusaChatPageState extends State<NusaChatPage> with WidgetsBindingObserver
           onLongPress: data.onLongPress,
           onLinkTap: data.onLinkTap,
           selectable: NusaChatLocalFile.isWeb && _copyableText(message) != null,
+          menu: !NusaChatLocalFile.isWeb || actions.isEmpty
+              ? null
+              : NusaChatMessageMenu(
+                  actions: actions,
+                  onSelected: (action) => _runMessageAction(message, action),
+                  strings: widget.strings,
+                  inMyBubble: message.isMine,
+                ),
         );
-    final row = NusaChatMessageRow(
+    final messageRow = NusaChatMessageRow(
       bubble: bubble,
       isMine: message.isMine,
       senderName: widget.strings.senderName(message),
@@ -1148,6 +1280,7 @@ class _NusaChatPageState extends State<NusaChatPage> with WidgetsBindingObserver
           ? null
           : NusaChatMessageButtons(buttons: message.buttons, onTap: data.onButtonTap),
     );
+    final row = onReply == null ? messageRow : NusaChatSwipeToReply(onReply: onReply, child: messageRow);
     return widget.messageBuilder?.call(context, data, row) ?? row;
   }
 
@@ -1157,17 +1290,32 @@ class _NusaChatPageState extends State<NusaChatPage> with WidgetsBindingObserver
     return message.text.trim().isEmpty ? null : message.text;
   }
 
+  /// The quote a reply to [message] carries; null when it cannot be replied to.
+  ChatReply? _replyOf(ChatMessage message) => widget.replies ? ChatReply.of(message) : null;
+
+  List<NusaChatMessageAction> _messageActions(ChatMessage message) => [
+    if (_replyOf(message) != null) NusaChatMessageAction.reply,
+    if (_copyableText(message) != null) NusaChatMessageAction.copy,
+  ];
+
   Future<void> _showMessageActions(ChatMessage message) async {
-    final text = _copyableText(message);
-    if (text == null) return;
     HapticFeedback.selectionClick();
-    final action = await showNusaChatMessageActions(context, strings: widget.strings);
+    final action = await showNusaChatMessageActions(
+      context,
+      strings: widget.strings,
+      actions: _messageActions(message),
+    );
+    if (action != null && mounted) await _runMessageAction(message, action);
+  }
+
+  /// Runs one of the [_messageActions] of [message].
+  Future<void> _runMessageAction(ChatMessage message, NusaChatMessageAction action) async {
     switch (action) {
+      case NusaChatMessageAction.reply:
+        _startReply(_replyOf(message)!);
       case NusaChatMessageAction.copy:
-        await Clipboard.setData(ClipboardData(text: text));
+        await Clipboard.setData(ClipboardData(text: _copyableText(message)!));
         _notice(widget.strings.copied);
-      case null:
-        break;
     }
   }
 
@@ -1276,9 +1424,10 @@ class _NusaChatPageState extends State<NusaChatPage> with WidgetsBindingObserver
     return KeyedSubtree(
       key: _composerKey,
       child: AnimatedBuilder(
-        animation: Listenable.merge([_controller, _recordingElapsed, _emojiPanelOpen]),
+        animation: Listenable.merge([_controller, _recordingElapsed, _emojiPanelOpen, _replyingTo]),
         builder: (context, _) {
           final elapsed = _recordingElapsed.value;
+          final replyingTo = _replyingTo.value;
           final composer = NusaChatComposer(
             controller: _controller,
             focusNode: _focusNode,
@@ -1300,8 +1449,20 @@ class _NusaChatPageState extends State<NusaChatPage> with WidgetsBindingObserver
                     send: _sendRecording,
                   ),
           );
-          return widget.inputBarBuilder?.call(context, composer) ??
-              NusaChatInputBar(composer: composer, sendButtonBuilder: widget.sendButtonBuilder);
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (replyingTo != null)
+                NusaChatReplyBar(reply: replyingTo, strings: widget.strings, onCancel: () => _replyingTo.value = null),
+              // Keyed, so the field keeps its focus when the bar comes and goes.
+              KeyedSubtree(
+                key: const ValueKey('nusa_chat.input_bar'),
+                child:
+                    widget.inputBarBuilder?.call(context, composer) ??
+                    NusaChatInputBar(composer: composer, sendButtonBuilder: widget.sendButtonBuilder),
+              ),
+            ],
+          );
         },
       ),
     );

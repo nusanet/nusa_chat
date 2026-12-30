@@ -39,7 +39,10 @@ abstract class ChatRepository {
   /// Sends [text] over the socket when open — the server confirms with a
   /// [ChatSocketAck] later and this returns `null` — otherwise over the HTTP
   /// fallback, returning the saved `message_id` right away.
-  Future<Either<Failure, String?>> sendText(ChatSession session, String text);
+  ///
+  /// [replyToId] is the `message_id` of the message this replies to. The server
+  /// sends the message without a quote when it does not know the id.
+  Future<Either<Failure, String?>> sendText(ChatSession session, String text, {String? replyToId});
 
   /// Uploads the file of [attachment]; [onProgress] gets 0–1.
   Future<Either<Failure, UploadedMedia>> uploadMedia(
@@ -47,11 +50,17 @@ abstract class ChatRepository {
     void Function(double progress)? onProgress,
   });
 
-  /// Sends an uploaded file as a message; same socket/HTTP rules as [sendText].
-  Future<Either<Failure, String?>> sendMedia(ChatSession session, UploadedMedia media, {String caption = ''});
+  /// Sends an uploaded file as a message; same socket/HTTP rules and
+  /// [replyToId] as [sendText].
+  Future<Either<Failure, String?>> sendMedia(
+    ChatSession session,
+    UploadedMedia media, {
+    String caption = '',
+    String? replyToId,
+  });
 
-  /// Same socket/HTTP rules as [sendText].
-  Future<Either<Failure, String?>> sendLocation(ChatSession session, ChatLocation location);
+  /// Same socket/HTTP rules and [replyToId] as [sendText].
+  Future<Either<Failure, String?>> sendLocation(ChatSession session, ChatLocation location, {String? replyToId});
 
   /// Tells the agent which [button] the visitor tapped; same socket/HTTP rules
   /// as [sendText].
